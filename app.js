@@ -5491,6 +5491,8 @@ function AdminView() {
     const tobuStats = calcAreaSummary(countByGroup.tobu);
     const nanbuStats = calcAreaSummary(countByGroup.nanbu);
     const seibuStats = calcAreaSummary(countByGroup.seibu);
+    const unspecList = [...countByGroup.out, ...countByGroup.unspecified];
+    const unspecStats = calcAreaSummary(unspecList);
 
     tabContentHtml = `
       ${totalCount === 0 ? `
@@ -5570,120 +5572,207 @@ function AdminView() {
         </div>
       </div>
 
-      <!-- 【新設】実証実験ターゲット地域分析パネル（三鷹市内エリア別ヒートマップ＆優先度判定） -->
-      <div class="card" style="padding:16px; margin:0 0 16px 0; border:1.5px solid #0284c7; background:linear-gradient(to bottom, #f0f9ff, #ffffff); border-radius:12px; box-shadow:var(--shadow-sm);">
+      <!-- 【新設】実証実験ターゲット地域分析パネル（三鷹市内エリア別・読みやすい行型カード設計） -->
+      <div class="card" style="padding:16px; margin:0 0 16px 0; border:1.5px solid #0284c7; background:#ffffff; border-radius:12px; box-shadow:var(--shadow-sm);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="background:#0284c7; color:white; font-size:0.7rem; font-weight:800; padding:2px 8px; border-radius:4px;">実証運行計画</span>
-              <h4 style="margin:0; font-size:1rem; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
-                <i class="ph-fill ph-map-pin"></i> 【三鷹市】エリア別 実証実験ターゲット分析（生活圏・送迎需要分布）
+              <h4 style="margin:0; font-size:1.02rem; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+                <i class="ph-fill ph-map-pin"></i> 【三鷹市】エリア別 実証実験ターゲット分析（需要・地域分布）
               </h4>
             </div>
-            <p style="margin:4px 0 0 0; font-size:0.74rem; color:#475569;">
-              回答者の居住・通園エリア分布と「送迎の壁」および「サポーター候補」の相関から、初期実証運行の重点ターゲットエリアを判定しています。
+            <p style="margin:4px 0 0 0; font-size:0.75rem; color:#64748b; line-height:1.4;">
+              回答者の居住・通園エリアと「送迎の壁」「サポーター候補」の相関から、初期実証運行の優先ターゲットを判定しています。
             </p>
           </div>
-          <span style="font-size:0.72rem; color:#0369a1; background:#e0f2fe; padding:4px 10px; border-radius:20px; font-weight:700;">
-            分析対象: ${totalCount}世帯（リアルタイム集計）
-          </span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:0.74rem; color:#0369a1; background:#e0f2fe; padding:4px 10px; border-radius:20px; font-weight:700;">
+              全${totalCount}世帯 完全反映（100%）
+            </span>
+          </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+        <!-- 100% 全体エリア分布プログレスバー -->
+        <div style="margin-bottom:14px; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid #e2e8f0;">
+          <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#475569; margin-bottom:6px; font-weight:600;">
+            <span>三鷹市内 エリア別回答シェア（計 ${totalCount} 件）</span>
+            <span>連雀 ${renjakuStats.count}件 / 東部 ${tobuStats.count}件 / 東南部 ${nanbuStats.count}件 / 西部 ${seibuStats.count}件 / 未特定 ${unspecStats.count}件</span>
+          </div>
+          <div style="display:flex; height:14px; border-radius:7px; overflow:hidden; background:#e2e8f0;">
+            <div style="width:${renjakuStats.percent}%; background:#0284c7;" title="三鷹駅・連雀: ${renjakuStats.count}件 (${renjakuStats.percent}%)"></div>
+            <div style="width:${tobuStats.percent}%; background:#16a34a;" title="東部・井の頭: ${tobuStats.count}件 (${tobuStats.percent}%)"></div>
+            <div style="width:${nanbuStats.percent}%; background:#7c3aed;" title="東南部・新川中原: ${nanbuStats.count}件 (${nanbuStats.percent}%)"></div>
+            <div style="width:${seibuStats.percent}%; background:#ea580c;" title="西部・天文台: ${seibuStats.count}件 (${seibuStats.percent}%)"></div>
+            <div style="width:${unspecStats.percent}%; background:#94a3b8;" title="市内未特定: ${unspecStats.count}件 (${unspecStats.percent}%)"></div>
+          </div>
+        </div>
+
+        <!-- エリア別 読みやすい縦型カードリスト（文字潰れ完全解消） -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+
           <!-- 1. 三鷹駅・連雀エリア -->
-          <div style="background:white; border:1.5px solid #bae6fd; border-radius:10px; padding:12px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; width:100%; height:4px; background:#0284c7;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:0.88rem; color:#0369a1; display:block;">📍 三鷹駅・連雀</strong>
-                <span style="font-size:0.68rem; color:#64748b;">下連雀 / 上連雀</span>
+          <div style="background:#f8fafc; border:1.5px solid #bae6fd; border-radius:10px; padding:12px 14px; border-left:5px solid #0284c7;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:800; font-size:0.92rem; color:#0369a1;">📍 三鷹駅・連雀エリア</span>
+                <span style="font-size:0.72rem; color:#64748b; background:#e0f2fe; padding:2px 8px; border-radius:12px;">下連雀 / 上連雀</span>
+                <span style="background:#fee2e2; color:#991b1b; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #fecaca;">★★★ 最優先ターゲット</span>
               </div>
-              <span style="background:#fee2e2; color:#991b1b; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; border:1px solid #fecaca;">★★★ 最優先</span>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <strong style="font-size:1.25rem; color:#0f172a; font-weight:800;">${renjakuStats.count}</strong>
+                <span style="font-size:0.75rem; color:#64748b;">世帯 (${renjakuStats.percent}%)</span>
+              </div>
             </div>
-            <div style="margin:8px 0; display:flex; align-items:baseline; gap:4px;">
-              <span style="font-size:1.4rem; font-weight:800; color:#0f172a;">${renjakuStats.count}</span>
-              <span style="font-size:0.75rem; color:#64748b;">世帯 (${renjakuStats.percent}%)</span>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; background:white; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px; text-align:center;">
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">送迎の壁経験</span>
+                <strong style="font-size:0.85rem; color:#ef4444;">${renjakuStats.barrierCount}件 (${renjakuStats.barrierRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">サポーター候補</span>
+                <strong style="font-size:0.85rem; color:#10b981;">${renjakuStats.supporterCount}名 (${renjakuStats.supporterRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">モニター希望</span>
+                <strong style="font-size:0.85rem; color:#0284c7;">${renjakuStats.monitorCount}名</strong>
+              </div>
             </div>
-            <div style="font-size:0.7rem; color:#475569; display:flex; flex-direction:column; gap:3px; background:#f8fafc; padding:6px 8px; border-radius:6px;">
-              <div>送迎の壁経験: <strong style="color:#ef4444;">${renjakuStats.barrierCount}件 (${renjakuStats.barrierRate}%)</strong></div>
-              <div>サポーター候補: <strong style="color:#10b981;">${renjakuStats.supporterCount}名</strong> / モニター: <strong>${renjakuStats.monitorCount}名</strong></div>
-            </div>
-            <div style="margin-top:8px; font-size:0.68rem; color:#0369a1; line-height:1.35;">
-              💡 <strong>推奨方針:</strong> 保育需要・送迎過密が最大。駅前〜連雀通り沿いの「ついで送迎」実証運行第一弾の最有力ターゲット。
+            <div style="font-size:0.73rem; color:#0369a1; line-height:1.45; background:#f0f9ff; padding:6px 10px; border-radius:6px;">
+              💡 <strong>実証運行方針:</strong> 三鷹駅南口〜連雀通り周辺は認可保育園が密集し送迎需要が最大。サポーター候補・モニター希望者も集中しており、<strong>初期実証運行（ついで送迎）の最優先対象エリア</strong>として設定します。
             </div>
           </div>
 
           <!-- 2. 東部・井の頭エリア -->
-          <div style="background:white; border:1.5px solid #bbf7d0; border-radius:10px; padding:12px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; width:100%; height:4px; background:#16a34a;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:0.88rem; color:#15803d; display:block;">📍 東部・井の頭</strong>
-                <span style="font-size:0.68rem; color:#64748b;">井の頭 / 牟礼</span>
+          <div style="background:#f8fafc; border:1.5px solid #bbf7d0; border-radius:10px; padding:12px 14px; border-left:5px solid #16a34a;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:800; font-size:0.92rem; color:#15803d;">📍 東部・井の頭エリア</span>
+                <span style="font-size:0.72rem; color:#64748b; background:#dcfce7; padding:2px 8px; border-radius:12px;">井の頭 / 牟礼</span>
+                <span style="background:#dcfce7; color:#166534; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #bbf7d0;">★★ 推奨ターゲット</span>
               </div>
-              <span style="background:#dcfce7; color:#166534; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; border:1px solid #bbf7d0;">★★ 推奨</span>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <strong style="font-size:1.25rem; color:#0f172a; font-weight:800;">${tobuStats.count}</strong>
+                <span style="font-size:0.75rem; color:#64748b;">世帯 (${tobuStats.percent}%)</span>
+              </div>
             </div>
-            <div style="margin:8px 0; display:flex; align-items:baseline; gap:4px;">
-              <span style="font-size:1.4rem; font-weight:800; color:#0f172a;">${tobuStats.count}</span>
-              <span style="font-size:0.75rem; color:#64748b;">世帯 (${tobuStats.percent}%)</span>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; background:white; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px; text-align:center;">
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">送迎の壁経験</span>
+                <strong style="font-size:0.85rem; color:#ef4444;">${tobuStats.barrierCount}件 (${tobuStats.barrierRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">サポーター候補</span>
+                <strong style="font-size:0.85rem; color:#10b981;">${tobuStats.supporterCount}名 (${tobuStats.supporterRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">モニター希望</span>
+                <strong style="font-size:0.85rem; color:#0284c7;">${tobuStats.monitorCount}名</strong>
+              </div>
             </div>
-            <div style="font-size:0.7rem; color:#475569; display:flex; flex-direction:column; gap:3px; background:#f8fafc; padding:6px 8px; border-radius:6px;">
-              <div>送迎の壁経験: <strong style="color:#ef4444;">${tobuStats.barrierCount}件 (${tobuStats.barrierRate}%)</strong></div>
-              <div>サポーター候補: <strong style="color:#10b981;">${tobuStats.supporterCount}名</strong> / モニター: <strong>${tobuStats.monitorCount}名</strong></div>
-            </div>
-            <div style="margin-top:8px; font-size:0.68rem; color:#15803d; line-height:1.35;">
-              💡 <strong>推奨方針:</strong> 三鷹台・吉祥寺方面への私立幼稚園・認可園送迎。園バス外の徒歩・自転車見守りルートと高相性。
+            <div style="font-size:0.73rem; color:#15803d; line-height:1.45; background:#f0fdf4; padding:6px 10px; border-radius:6px;">
+              💡 <strong>実証運行方針:</strong> 吉祥寺・三鷹台駅方面への私立幼稚園（三鷹のぞみ等）や保育園通園者が多数。園バス外の徒歩・自転車による「ついで見守り送迎」と親和性が極めて高いエリアです。
             </div>
           </div>
 
           <!-- 3. 東南部・新川中原エリア -->
-          <div style="background:white; border:1.5px solid #e9d5ff; border-radius:10px; padding:12px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; width:100%; height:4px; background:#7c3aed;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:0.88rem; color:#6d28d9; display:block;">📍 東南部・新川中原</strong>
-                <span style="font-size:0.68rem; color:#64748b;">新川 / 中原 / 北野</span>
+          <div style="background:#f8fafc; border:1.5px solid #e9d5ff; border-radius:10px; padding:12px 14px; border-left:5px solid #7c3aed;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:800; font-size:0.92rem; color:#6d28d9;">📍 東南部・新川中原エリア</span>
+                <span style="font-size:0.72rem; color:#64748b; background:#f3e8ff; padding:2px 8px; border-radius:12px;">新川 / 中原 / 北野</span>
+                <span style="background:#f5f3ff; color:#6d28d9; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #ddd6fe;">★ 重点連携ターゲット</span>
               </div>
-              <span style="background:#f5f3ff; color:#6d28d9; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; border:1px solid #ddd6fe;">★ 重点連携</span>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <strong style="font-size:1.25rem; color:#0f172a; font-weight:800;">${nanbuStats.count}</strong>
+                <span style="font-size:0.75rem; color:#64748b;">世帯 (${nanbuStats.percent}%)</span>
+              </div>
             </div>
-            <div style="margin:8px 0; display:flex; align-items:baseline; gap:4px;">
-              <span style="font-size:1.4rem; font-weight:800; color:#0f172a;">${nanbuStats.count}</span>
-              <span style="font-size:0.75rem; color:#64748b;">世帯 (${nanbuStats.percent}%)</span>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; background:white; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px; text-align:center;">
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">送迎の壁経験</span>
+                <strong style="font-size:0.85rem; color:#ef4444;">${nanbuStats.barrierCount}件 (${nanbuStats.barrierRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">サポーター候補</span>
+                <strong style="font-size:0.85rem; color:#10b981;">${nanbuStats.supporterCount}名 (${nanbuStats.supporterRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">モニター希望</span>
+                <strong style="font-size:0.85rem; color:#0284c7;">${nanbuStats.monitorCount}名</strong>
+              </div>
             </div>
-            <div style="font-size:0.7rem; color:#475569; display:flex; flex-direction:column; gap:3px; background:#f8fafc; padding:6px 8px; border-radius:6px;">
-              <div>送迎の壁経験: <strong style="color:#ef4444;">${nanbuStats.barrierCount}件 (${nanbuStats.barrierRate}%)</strong></div>
-              <div>サポーター候補: <strong style="color:#10b981;">${nanbuStats.supporterCount}名</strong> / モニター: <strong>${nanbuStats.monitorCount}名</strong></div>
-            </div>
-            <div style="margin-top:8px; font-size:0.68rem; color:#6d28d9; line-height:1.35;">
-              💡 <strong>推奨方針:</strong> 市役所・すくすくひろば周辺。「のびのびひろば（夜間トワイライトステイ）」送迎の核となるエリア。
+            <div style="font-size:0.73rem; color:#6d28d9; line-height:1.45; background:#faf5ff; padding:6px 10px; border-radius:6px;">
+              💡 <strong>実証運行方針:</strong> 三鷹市役所やすくすくひろば周辺。「のびのびひろば（夜間トワイライトステイ）」送迎の受入ニーズが高く、行政連携モデルの核となるエリアです。
             </div>
           </div>
 
           <!-- 4. 西部・天文台エリア -->
-          <div style="background:white; border:1.5px solid #fed7aa; border-radius:10px; padding:12px; position:relative; overflow:hidden;">
-            <div style="position:absolute; top:0; left:0; width:100%; height:4px; background:#ea580c;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:0.88rem; color:#c2410c; display:block;">📍 西部・天文台</strong>
-                <span style="font-size:0.68rem; color:#64748b;">野崎 / 深大寺 / 大沢 / 井口</span>
+          <div style="background:#f8fafc; border:1.5px solid #fed7aa; border-radius:10px; padding:12px 14px; border-left:5px solid #ea580c;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:800; font-size:0.92rem; color:#c2410c;">📍 西部・天文台エリア</span>
+                <span style="font-size:0.72rem; color:#64748b; background:#ffedd5; padding:2px 8px; border-radius:12px;">野崎 / 深大寺 / 大沢 / 井口</span>
+                <span style="background:#fff7ed; color:#c2410c; font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #fed7aa;">★ 距離解消重点</span>
               </div>
-              <span style="background:#fff7ed; color:#c2410c; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; border:1px solid #fed7aa;">★ 距離解消</span>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <strong style="font-size:1.25rem; color:#0f172a; font-weight:800;">${seibuStats.count}</strong>
+                <span style="font-size:0.75rem; color:#64748b;">世帯 (${seibuStats.percent}%)</span>
+              </div>
             </div>
-            <div style="margin:8px 0; display:flex; align-items:baseline; gap:4px;">
-              <span style="font-size:1.4rem; font-weight:800; color:#0f172a;">${seibuStats.count}</span>
-              <span style="font-size:0.75rem; color:#64748b;">世帯 (${seibuStats.percent}%)</span>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; background:white; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px; text-align:center;">
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">送迎の壁経験</span>
+                <strong style="font-size:0.85rem; color:#ef4444;">${seibuStats.barrierCount}件 (${seibuStats.barrierRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">サポーター候補</span>
+                <strong style="font-size:0.85rem; color:#10b981;">${seibuStats.supporterCount}名 (${seibuStats.supporterRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">モニター希望</span>
+                <strong style="font-size:0.85rem; color:#0284c7;">${seibuStats.monitorCount}名</strong>
+              </div>
             </div>
-            <div style="font-size:0.7rem; color:#475569; display:flex; flex-direction:column; gap:3px; background:#f8fafc; padding:6px 8px; border-radius:6px;">
-              <div>送迎の壁経験: <strong style="color:#ef4444;">${seibuStats.barrierCount}件 (${seibuStats.barrierRate}%)</strong></div>
-              <div>サポーター候補: <strong style="color:#10b981;">${seibuStats.supporterCount}名</strong> / モニター: <strong>${seibuStats.monitorCount}名</strong></div>
-            </div>
-            <div style="margin-top:8px; font-size:0.68rem; color:#c2410c; line-height:1.35;">
-              💡 <strong>推奨方針:</strong> 駅や市街地までの距離・坂道がネック。車輪付き手段（車・電動アシスト）による送迎ニーズが突出。
+            <div style="font-size:0.73rem; color:#c2410c; line-height:1.45; background:#fffaf0; padding:6px 10px; border-radius:6px;">
+              💡 <strong>実証運行方針:</strong> 駅や市街地までの距離・坂道がネック。武蔵境駅・天文台方面への車・電動アシスト自転車による長距離送迎支援ニーズに対応します。
             </div>
           </div>
+
+          <!-- 5. 市内エリア未特定・全域モデル（未反映だった2件を完全に救済＆可視化） -->
+          <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px 14px; border-left:5px solid #64748b;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:800; font-size:0.92rem; color:#334155;">📍 三鷹市内全域（エリア未特定 / 保活中世帯）</span>
+                <span style="font-size:0.72rem; color:#64748b; background:#f1f5f9; padding:2px 8px; border-radius:12px;">市内全域モデル</span>
+                <span style="background:#f1f5f9; color:#475569; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1;">潜在ニーズ</span>
+              </div>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <strong style="font-size:1.25rem; color:#0f172a; font-weight:800;">${unspecStats.count}</strong>
+                <span style="font-size:0.75rem; color:#64748b;">世帯 (${unspecStats.percent}%)</span>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; background:white; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px; text-align:center;">
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">送迎の壁経験</span>
+                <strong style="font-size:0.85rem; color:#ef4444;">${unspecStats.barrierCount}件 (${unspecStats.barrierRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">サポーター候補</span>
+                <strong style="font-size:0.85rem; color:#10b981;">${unspecStats.supporterCount}名 (${unspecStats.supporterRate}%)</strong>
+              </div>
+              <div>
+                <span style="font-size:0.68rem; color:#64748b; display:block;">モニター希望</span>
+                <strong style="font-size:0.85rem; color:#0284c7;">${unspecStats.monitorCount}名</strong>
+              </div>
+            </div>
+            <div style="font-size:0.73rem; color:#475569; line-height:1.45; background:#f1f5f9; padding:6px 10px; border-radius:6px;">
+              💡 <strong>世帯属性:</strong> 園名・地域未選択の保活中・未就園世帯。新設の「Q1-2 地域ワンタップ選択」により今後の回答者から順次特定エリアへ振り分けられます。
+            </div>
+          </div>
+
         </div>
       </div>
-
       <!-- 分析インサイトカード（Q3, Q7, Q8, Q10グラフ集計：4枚構成） -->
       <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:16px;">
         <!-- Q3 インサイト -->
@@ -5850,7 +5939,7 @@ function AdminView() {
               📍 西部・天文台 (${countByGroup.seibu.length})
             </button>
             <button class="btn ${areaFilter === 'unspecified' ? 'btn-primary' : 'btn-outline'}" style="padding:3px 9px; font-size:0.72rem; width:auto; border-radius:14px; border-color:#64748b; color:${areaFilter === 'unspecified' ? '#fff' : '#64748b'}; font-weight:700;" onclick="window.setAdminSurveyAreaFilter('unspecified')">
-              未特定・市外 (${countByGroup.out.length + countByGroup.unspecified.length})
+              未特定・全域 (${unspecStats.count})
             </button>
           </div>
         </div>
