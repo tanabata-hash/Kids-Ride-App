@@ -6008,7 +6008,10 @@ function AdminView() {
 
       </div>
     `;
-  }    ${renderHeader('KidsRide 統括管理ポータル')}
+  }
+
+  return `
+    ${renderHeader('KidsRide 統括管理ポータル')}
     <main class="fade-in" style="padding-top:16px; padding-bottom:80px;">
       <!-- プラットフォーム全体 KPI サマリーヘッダー -->
       <div class="card" style="background:linear-gradient(135deg, #1e3a8a, #0284c7); color:white; margin-bottom:16px; padding:16px; box-shadow:var(--shadow-md);">
