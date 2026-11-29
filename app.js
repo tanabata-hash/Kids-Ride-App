@@ -5536,7 +5536,7 @@ function AdminView() {
         </div>
 
         <!-- 2. コアメトリクス・エグゼクティブサマリー（3つの重要インサイトカード） -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:14px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
           <!-- カード1: 需要の壁 -->
           <div class="card" style="margin:0; background:white; border-radius:12px; padding:18px; border:1px solid #fee2e2; border-left:6px solid #ef4444; box-shadow:var(--shadow-sm);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -5630,7 +5630,7 @@ function AdminView() {
           </div>
 
           <!-- エリア別 ワイドグリッドカード（見やすく整理された2列レイアウト） -->
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:12px;">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
 
             <!-- 1. 三鷹駅・連雀エリア -->
             <div style="background:#f8fafc; border:1.5px solid #bae6fd; border-radius:10px; padding:14px; border-left:6px solid #0284c7;">
@@ -5796,7 +5796,7 @@ function AdminView() {
         </div>
 
         <!-- 4. 深掘り設問インサイト（2列×2行のゆったりグリッドカード） -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:14px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
           <!-- Q3 インサイト -->
           <div class="card" style="margin:0; padding:16px; background:white; border:1px solid #e2e8f0; border-radius:12px; box-shadow:var(--shadow-sm);">
             <div style="font-weight:800; font-size:0.9rem; color:#1e293b; margin-bottom:6px; display:flex; align-items:center; gap:6px;">

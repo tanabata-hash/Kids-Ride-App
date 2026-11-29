@@ -616,3 +616,28 @@ p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px; }
 
 
 
+
+
+/* スマホ・タブレット表示（768px以下）での管理画面・ダッシュボード最適化 */
+@media (max-width: 768px) {
+  .app-container.admin-mode {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 6px !important;
+    box-sizing: border-box !important;
+  }
+  
+  /* カード余白のスマホ最適化 */
+  .admin-mode .card {
+    padding: 14px 12px !important;
+    margin-bottom: 12px !important;
+  }
+
+  /* テーブルの横スクロール操作性を強化 */
+  .admin-mode table {
+    font-size: 0.72rem !important;
+  }
+  .admin-mode th, .admin-mode td {
+    padding: 8px 6px !important;
+  }
+}
