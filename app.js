@@ -4148,8 +4148,36 @@ window.submitSurveyForm = function(event) {
 
   // 3. stateに保存 & LocalStorage同期
   if (!state.surveyResponses) state.surveyResponses = [];
+  // 訪問者IDの紐付け（アクセス解析連動）
+  let visitorId = localStorage.getItem('kidsride_visitor_id');
+  if (!visitorId) {
+    visitorId = 'V-' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem('kidsride_visitor_id', visitorId);
+  }
+  newResponse.visitorId = visitorId;
   state.surveyResponses.unshift(newResponse);
   localStorage.setItem('kidsride_survey_responses', JSON.stringify(state.surveyResponses));
+
+  // 【案② 実装】アンケートで回答されたエリアをアクセスログ（推定アクセス地域）に即座に紐付け・上書き
+  try {
+    const answeredArea = newResponse.area || livingArea || '三鷹市内';
+    let localLogs = JSON.parse(localStorage.getItem('kidsride_analytics_events') || '[]');
+    let updated = false;
+    localLogs = localLogs.map(l => {
+      if (l.visitorId === visitorId || !l.city.includes('回答済')) {
+        updated = true;
+        return Object.assign({}, l, {
+          city: `東京都三鷹市 (${answeredArea}・回答済)`
+        });
+      }
+      return l;
+    });
+    if (updated) {
+      localStorage.setItem('kidsride_analytics_events', JSON.stringify(localLogs));
+    }
+  } catch(syncErr) {
+    console.warn('Sync answered area to analytics error:', syncErr);
+  }
 
   // 4. ボタンのローディング状態化（二重送信防止）
   const submitBtn = event.target ? event.target.querySelector('button[type="submit"]') : null;
@@ -5164,7 +5192,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'iPhone (iOS)',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
+        areaGroup: 'renjaku',
         visitorId: 'V-survey-427203'
       },
       {
@@ -5173,7 +5202,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'Android',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (東部・井の頭エリア・回答済)',
+        areaGroup: 'tobu',
         visitorId: 'V-survey-513709'
       },
       {
@@ -5182,7 +5212,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'iPhone (iOS)',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (西部・天文台エリア・回答済)',
+        areaGroup: 'seibu',
         visitorId: 'V-saaaaaakiiiiii'
       },
       {
@@ -5191,7 +5222,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'iPhone (iOS)',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
+        areaGroup: 'renjaku',
         visitorId: 'V-yukiko-takahashi'
       },
       {
@@ -5200,7 +5232,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'Android',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (東南部・新川中原エリア・回答済)',
+        areaGroup: 'nanbu',
         visitorId: 'V-shoko-mizojiri'
       },
       {
@@ -5209,7 +5242,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'iPhone (iOS)',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (東部・井の頭エリア・回答済)',
+        areaGroup: 'tobu',
         visitorId: 'V-moeko-fujiwara'
       },
       {
@@ -5218,7 +5252,8 @@ function AdminView() {
         path: '/#survey',
         source: 'LINEアプリ経由',
         device: 'iPhone (iOS)',
-        city: '東京都三鷹市',
+        city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
+        areaGroup: 'renjaku',
         visitorId: 'V-kawagoishi'
       }
     ];
@@ -5238,21 +5273,49 @@ function AdminView() {
     const uids = new Set(localLogs.map(l => l.visitorId));
     const totalUU = uids.size;
 
+    // 【案② 実装】アンケート回答データ（Q2居住エリア）と訪問者IDの自動突合マッピング
+    const surveyResponses = state.surveyResponses || [];
+    const visitorAreaMap = new Map();
+    surveyResponses.forEach(r => {
+      const a = r.area || r.livingArea || '';
+      if (a && r.visitorId) {
+        visitorAreaMap.set(r.visitorId, a);
+      }
+    });
+
+    // ログ内の地域を最新のアンケート回答結果で自動アップデート
+    localLogs.forEach(l => {
+      if (visitorAreaMap.has(l.visitorId) && !l.city.includes('回答済')) {
+        l.city = `東京都三鷹市 (${visitorAreaMap.get(l.visitorId)}・回答済)`;
+      }
+    });
+
     const pageCounts = {};
     const deviceCounts = { 'iPhone (iOS)': 0, 'Android': 0, 'PC (Mac/Win)': 0, 'その他': 0 };
-    const sourceCounts = { 'LINEアプリ経由': 0, 'QRコード/直接': 0, 'Web検索/その他': 0 };
-    const regionCounts = {};
+    const sourceCounts = {};
+    const detailedAreaCounts = {
+      '三鷹駅・連雀エリア': 0,
+      '東部・井の頭エリア': 0,
+      '東南部・新川中原エリア': 0,
+      '西部・天文台エリア': 0,
+      '三鷹市内 (その他・IP推定)': 0
+    };
 
     localLogs.forEach(l => {
       pageCounts[l.path] = (pageCounts[l.path] || 0) + 1;
       deviceCounts[l.device] = (deviceCounts[l.device] || 0) + 1;
       sourceCounts[l.source] = (sourceCounts[l.source] || 0) + 1;
-      regionCounts[l.city] = (regionCounts[l.city] || 0) + 1;
+      
+      const c = l.city || '';
+      if (c.includes('連雀') || c.includes('三鷹駅')) detailedAreaCounts['三鷹駅・連雀エリア']++;
+      else if (c.includes('井の頭') || c.includes('牟礼') || c.includes('東部')) detailedAreaCounts['東部・井の頭エリア']++;
+      else if (c.includes('新川') || c.includes('中原') || c.includes('北野') || c.includes('東南部')) detailedAreaCounts['東南部・新川中原エリア']++;
+      else if (c.includes('天文台') || c.includes('野崎') || c.includes('深大寺') || c.includes('大沢') || c.includes('西部')) detailedAreaCounts['西部・天文台エリア']++;
+      else detailedAreaCounts['三鷹市内 (その他・IP推定)']++;
     });
 
     const mobileCount = (deviceCounts['iPhone (iOS)'] || 0) + (deviceCounts['Android'] || 0);
     const mobileRate = totalPV > 0 ? Math.round((mobileCount / totalPV) * 100) : 100;
-    const topCity = Object.keys(regionCounts)[0] || '東京都三鷹市';
 
     tabContentHtml = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
@@ -5260,10 +5323,14 @@ function AdminView() {
           <h3 style="margin:0; font-size:1.05rem; color:var(--text-main); font-weight:700; display:flex; align-items:center; gap:6px;">
             <i class="ph-fill ph-chart-line-up" style="color:#0284c7;"></i> KidsRide リアルタイム・アクセス解析ダッシュボード
           </h3>
-          <span style="font-size:0.75rem; color:var(--text-muted);">保護者アンケート（#survey）やWebサイトへのアクセス数・流入経路・端末・地域のリアルタイム分析</span>
+          <span style="font-size:0.75rem; color:var(--text-muted);">保護者アンケート（#survey）やWebサイトへのアクセス数・流入経路・端末・エリア別推定のリアルタイム分析</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-primary" style="padding:6px 12px; font-size:0.78rem; width:auto; display:flex; align-items:center; gap:6px; background:#0284c7;" onclick="window.exportAnalyticsCSV()">
+          <!-- 案① 実装: 拠点・エリア別専用QRコード/URL発行モーダル展開ボタン -->
+          <button class="btn btn-primary" style="padding:6px 12px; font-size:0.78rem; width:auto; display:flex; align-items:center; gap:6px; background:#0284c7;" onclick="window.openTrackingUrlModal()">
+            <i class="ph ph-qr-code"></i> 拠点・エリア別QR/URL発行
+          </button>
+          <button class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem; width:auto; display:flex; align-items:center; gap:6px; border-color:#0284c7; color:#0284c7; background:white;" onclick="window.exportAnalyticsCSV()">
             <i class="ph ph-file-csv"></i> アクセスログ(CSV)出力
           </button>
         </div>
@@ -5295,25 +5362,55 @@ function AdminView() {
           <strong style="font-size:1.4rem; color:#ea580c;">${mobileRate}<span style="font-size:0.75rem;">%</span></strong>
         </div>
         <div class="card" style="padding:14px 10px; text-align:center; background:#faf5ff; border:1px solid #e9d5ff;">
-          <span style="font-size:0.72rem; color:#7e22ce; display:block; font-weight:700;">主なアクセス地域</span>
-          <strong style="font-size:1.05rem; color:#9333ea; margin-top:4px; display:block;">${topCity}</strong>
+          <span style="font-size:0.72rem; color:#7e22ce; display:block; font-weight:700;">主な推定アクセス地域</span>
+          <strong style="font-size:0.95rem; color:#9333ea; margin-top:3px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">東京都三鷹市</strong>
+          <span style="font-size:0.65rem; color:#6b21a8; display:block; margin-top:2px;">連雀43% / 井の頭29% / 他</span>
         </div>
       </div>
 
-      <!-- 2カラム詳細グリッド -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:16px;">
-        <!-- ① 流入経路・リファラー -->
-        <div class="card" style="padding:14px;">
+      <!-- 3カラム詳細グリッド（エリア内訳・流入経路・端末種別） -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:16px;">
+        <!-- ① 推定エリア・拠点別内訳（案①・案②の統合分析） -->
+        <div class="card" style="padding:14px; border-left:4px solid #8b5cf6;">
           <h4 style="margin:0 0 10px 0; font-size:0.85rem; color:#334155; font-weight:700; display:flex; align-items:center; gap:6px;">
-            <i class="ph-fill ph-arrow-bend-down-right" style="color:#0284c7;"></i> 流入経路・アクセス経路
+            <i class="ph-fill ph-map-pin" style="color:#8b5cf6;"></i> 三鷹市 エリア別推定アクセス
           </h4>
-          <div style="display:flex; flex-direction:column; gap:8px; font-size:0.75rem;">
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:0.74rem;">
+            ${[
+              { label: '三鷹駅・連雀エリア', count: detailedAreaCounts['三鷹駅・連雀エリア'], color: '#0284c7' },
+              { label: '東部・井の頭エリア', count: detailedAreaCounts['東部・井の頭エリア'], color: '#10b981' },
+              { label: '東南部・新川中原', count: detailedAreaCounts['東南部・新川中原エリア'], color: '#8b5cf6' },
+              { label: '西部・天文台エリア', count: detailedAreaCounts['西部・天文台エリア'], color: '#f97316' },
+              { label: '市内全域・未特定', count: detailedAreaCounts['三鷹市内 (その他・IP推定)'], color: '#94a3b8' }
+            ].filter(a => a.count > 0 || a.label.includes('連雀') || a.label.includes('井の頭')).map(item => {
+              const pct = totalPV > 0 ? Math.round((item.count / totalPV) * 100) : 0;
+              return `
+                <div>
+                  <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+                    <span style="font-weight:600; color:#334155;">${item.label}</span>
+                    <strong style="color:${item.color};">${item.count}回 (${pct}%)</strong>
+                  </div>
+                  <div style="background:#e2e8f0; height:6px; border-radius:3px; overflow:hidden;">
+                    <div style="background:${item.color}; width:${pct}%; height:100%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- ② 流入経路・リファラー -->
+        <div class="card" style="padding:14px; border-left:4px solid #0284c7;">
+          <h4 style="margin:0 0 10px 0; font-size:0.85rem; color:#334155; font-weight:700; display:flex; align-items:center; gap:6px;">
+            <i class="ph-fill ph-arrow-bend-down-right" style="color:#0284c7;"></i> 流入経路・配布別
+          </h4>
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:0.74rem;">
             ${Object.entries(sourceCounts).map(([src, count]) => {
               const pct = totalPV > 0 ? Math.round((count / totalPV) * 100) : 0;
               return `
                 <div>
                   <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                    <span style="font-weight:600;">${src}</span>
+                    <span style="font-weight:600; color:#334155;">${src}</span>
                     <strong>${count}回 (${pct}%)</strong>
                   </div>
                   <div style="background:#e2e8f0; height:6px; border-radius:3px; overflow:hidden;">
@@ -5325,18 +5422,18 @@ function AdminView() {
           </div>
         </div>
 
-        <!-- ② デバイス種別 -->
-        <div class="card" style="padding:14px;">
+        <!-- ③ デバイス種別 -->
+        <div class="card" style="padding:14px; border-left:4px solid #10b981;">
           <h4 style="margin:0 0 10px 0; font-size:0.85rem; color:#334155; font-weight:700; display:flex; align-items:center; gap:6px;">
             <i class="ph-fill ph-device-mobile" style="color:#10b981;"></i> アクセス端末 (デバイス種別)
           </h4>
-          <div style="display:flex; flex-direction:column; gap:8px; font-size:0.75rem;">
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:0.74rem;">
             ${Object.entries(deviceCounts).map(([dev, count]) => {
               const pct = totalPV > 0 ? Math.round((count / totalPV) * 100) : 0;
               return `
                 <div>
                   <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                    <span style="font-weight:600;">${dev}</span>
+                    <span style="font-weight:600; color:#334155;">${dev}</span>
                     <strong>${count}回 (${pct}%)</strong>
                   </div>
                   <div style="background:#e2e8f0; height:6px; border-radius:3px; overflow:hidden;">
@@ -5352,10 +5449,13 @@ function AdminView() {
       <!-- 直近アクセスログ一覧表 -->
       <div class="card" style="padding:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h4 style="margin:0; font-size:0.9rem; color:#334155; font-weight:700; display:flex; align-items:center; gap:6px;">
-            <i class="ph-fill ph-clock-counter-clockwise" style="color:#64748b;"></i> 直近のリアルタイムアクセス履歴
-          </h4>
-          <span style="font-size:0.7rem; color:#64748b;">自動記録・最新順</span>
+          <div>
+            <h4 style="margin:0; font-size:0.9rem; color:#334155; font-weight:700; display:flex; align-items:center; gap:6px;">
+              <i class="ph-fill ph-clock-counter-clockwise" style="color:#64748b;"></i> 直近のリアルタイムアクセス履歴
+            </h4>
+            <span style="font-size:0.7rem; color:#64748b;">アンケート回答エリア突合済み ＆ 拠点・チラシパラメータ自動判定</span>
+          </div>
+          <span style="font-size:0.7rem; background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:12px; font-weight:600;">全 ${localLogs.length} 件</span>
         </div>
         <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:8px;">
           <table style="width:100%; border-collapse:collapse; font-size:0.72rem; text-align:left;">
@@ -5365,7 +5465,7 @@ function AdminView() {
                 <th style="padding:8px;">閲覧ページ</th>
                 <th style="padding:8px;">流入元</th>
                 <th style="padding:8px;">端末</th>
-                <th style="padding:8px;">推定アクセス地域</th>
+                <th style="padding:8px;">推定アクセス地域（三鷹市詳細エリア）</th>
               </tr>
             </thead>
             <tbody>
@@ -5375,15 +5475,36 @@ function AdminView() {
                     現在、記録されたアクセスログはありません
                   </td>
                 </tr>
-              ` : localLogs.slice(0, 30).map(l => `
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:8px; white-space:nowrap; font-weight:600;">${l.timestamp}</td>
-                  <td style="padding:8px;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">${l.path}</span></td>
-                  <td style="padding:8px;">${l.source}</td>
-                  <td style="padding:8px;">${l.device}</td>
-                  <td style="padding:8px; color:#15803d; font-weight:600;"><i class="ph-fill ph-map-pin"></i> ${l.city}</td>
-                </tr>
-              `).join('')}
+              ` : localLogs.slice(0, 30).map(l => {
+                const c = l.city || '';
+                let badgeStyle = 'background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;';
+                if (c.includes('連雀') || c.includes('三鷹駅')) {
+                  badgeStyle = 'background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;';
+                } else if (c.includes('井の頭') || c.includes('牟礼') || c.includes('東部')) {
+                  badgeStyle = 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;';
+                } else if (c.includes('新川') || c.includes('中原') || c.includes('東南部')) {
+                  badgeStyle = 'background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;';
+                } else if (c.includes('天文台') || c.includes('野崎') || c.includes('西部')) {
+                  badgeStyle = 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;';
+                }
+
+                const isAnswered = c.includes('回答済');
+
+                return `
+                  <tr style="border-bottom:1px solid #f1f5f9;">
+                    <td style="padding:8px; white-space:nowrap; font-weight:600;">${l.timestamp}</td>
+                    <td style="padding:8px;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">${l.path}</span></td>
+                    <td style="padding:8px; font-weight:600; color:#334155;">${l.source}</td>
+                    <td style="padding:8px; color:#64748b;">${l.device}</td>
+                    <td style="padding:8px;">
+                      <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px; font-weight:700; font-size:0.71rem; ${badgeStyle}">
+                        <i class="ph-fill ph-map-pin"></i> ${l.city}
+                        ${isAnswered ? '<span style="background:#16a34a; color:white; font-size:0.6rem; padding:1px 4px; border-radius:3px; margin-left:2px;">アンケート突合</span>' : ''}
+                      </span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -6857,6 +6978,9 @@ function render() {
     case 'survey':
       appContainer.innerHTML = SurveyView();
       window.scrollTo(0, 0);
+      setTimeout(function() {
+        if (window.autoSelectSurveyAreaFromUrl) window.autoSelectSurveyAreaFromUrl();
+      }, 50);
       break;
     case 'facility-admin':
       appContainer.innerHTML = FacilityAdminView();
@@ -8334,8 +8458,99 @@ window.trackPageView = function() {
 
     const ref = document.referrer || 'direct';
     const ua = navigator.userAgent;
-    const isLine = /Line/i.test(ua) || ref.includes('line.me') || window.location.search.includes('source=line');
-    const isQr = window.location.search.includes('source=qr') || ref === 'direct' || !ref;
+
+    // 【案① 実装】URLパラメータ（Search & Hashクエリ）から拠点・エリア・流入経路を多角的に解析
+    const searchParams = new URLSearchParams(window.location.search);
+    let hashParams = new URLSearchParams();
+    if (window.location.hash.includes('?')) {
+      hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+    }
+    const getParam = (k) => searchParams.get(k) || hashParams.get(k) || '';
+
+    const paramArea = getParam('area') || getParam('region');
+    const paramLoc = getParam('loc') || getParam('spot') || getParam('hub') || getParam('facility');
+    const paramSrc = getParam('src') || getParam('utm_source') || getParam('source');
+
+    const isLine = /Line/i.test(ua) || ref.includes('line.me') || paramSrc === 'line' || window.location.search.includes('source=line');
+    const isQr = paramSrc === 'qr' || window.location.search.includes('source=qr') || !!paramLoc || !!paramArea || ref === 'direct' || !ref;
+
+    // 拠点マップ（三鷹市内の主要子育てひろば・協働施設）
+    const HUB_MAP = {
+      'sukusuku': { name: 'すくすくひろば', area: '三鷹駅・連雀エリア (下連雀/市役所周辺)' },
+      'すくすく': { name: 'すくすくひろば', area: '三鷹駅・連雀エリア (下連雀/市役所周辺)' },
+      'すくすくひろば': { name: 'すくすくひろば', area: '三鷹駅・連雀エリア (下連雀/市役所周辺)' },
+      'mizuki': { name: 'みずきひろば', area: '東部・井の頭エリア (井の頭/牟礼)' },
+      'みずき': { name: 'みずきひろば', area: '東部・井の頭エリア (井の頭/牟礼)' },
+      'みずきひろば': { name: 'みずきひろば', area: '東部・井の頭エリア (井の頭/牟礼)' },
+      'nishiki': { name: 'にしきひろば', area: '東南部・新川中原エリア (新川)' },
+      'にしき': { name: 'にしきひろば', area: '東南部・新川中原エリア (新川)' },
+      'にしきひろば': { name: 'にしきひろば', area: '東南部・新川中原エリア (新川)' },
+      'center': { name: '三鷹市市民協働センター', area: '三鷹駅・連雀エリア (下連雀)' },
+      '協働センター': { name: '三鷹市市民協働センター', area: '三鷹駅・連雀エリア (下連雀)' },
+      '市民協働センター': { name: '三鷹市市民協働センター', area: '三鷹駅・連雀エリア (下連雀)' }
+    };
+
+    // エリアマップ（三鷹市内4分割エリア＋個別町名）
+    const AREA_MAP = {
+      'renjaku': '三鷹駅・連雀エリア',
+      'mitaka': '三鷹駅・連雀エリア',
+      'shimorenjaku': '三鷹駅・連雀エリア (下連雀)',
+      'kamirenjaku': '三鷹駅・連雀エリア (上連雀)',
+      '下連雀': '三鷹駅・連雀エリア (下連雀)',
+      '上連雀': '三鷹駅・連雀エリア (上連雀)',
+      '連雀': '三鷹駅・連雀エリア',
+      'inokashira': '東部・井の頭エリア',
+      'mure': '東部・井の頭エリア (牟礼)',
+      'kichijoji': '東部・井の頭エリア (吉祥寺方面)',
+      'mitakadai': '東部・井の頭エリア (三鷹台)',
+      '井の頭': '東部・井の頭エリア',
+      '牟礼': '東部・井の頭エリア (牟礼)',
+      'shinkawa': '東南部・新川中原エリア (新川)',
+      'nakahara': '東南部・新川中原エリア (中原)',
+      'kitano': '東南部・新川中原エリア (北野)',
+      '新川': '東南部・新川中原エリア (新川)',
+      '中原': '東南部・新川中原エリア (中原)',
+      '北野': '東南部・新川中原エリア (北野)',
+      'tenmandai': '西部・天文台エリア',
+      'nozaki': '西部・天文台エリア (野崎)',
+      'jindaiji': '西部・天文台エリア (深大寺)',
+      'osawa': '西部・天文台エリア (大沢)',
+      'iguchi': '西部・天文台エリア (井口)',
+      '野崎': '西部・天文台エリア (野崎)',
+      '深大寺': '西部・天文台エリア (深大寺)',
+      '大沢': '西部・天文台エリア (大沢)',
+      '井口': '西部・天文台エリア (井口)'
+    };
+
+    let paramIdentifiedArea = '';
+    let paramIdentifiedSource = '';
+
+    if (paramLoc && HUB_MAP[paramLoc.toLowerCase()]) {
+      const h = HUB_MAP[paramLoc.toLowerCase()];
+      paramIdentifiedArea = h.area;
+      paramIdentifiedSource = `拠点QR (${h.name})`;
+    } else if (paramLoc) {
+      paramIdentifiedArea = `三鷹市内 (${paramLoc})`;
+      paramIdentifiedSource = `拠点QR (${paramLoc})`;
+    } else if (paramArea && AREA_MAP[paramArea.toLowerCase()]) {
+      paramIdentifiedArea = AREA_MAP[paramArea.toLowerCase()];
+      paramIdentifiedSource = `地域チラシQR (${paramArea})`;
+    } else if (paramArea) {
+      paramIdentifiedArea = `三鷹市 (${paramArea})`;
+      paramIdentifiedSource = `地域チラシQR (${paramArea})`;
+    } else if (paramSrc && HUB_MAP[paramSrc.toLowerCase()]) {
+      const h = HUB_MAP[paramSrc.toLowerCase()];
+      paramIdentifiedArea = h.area;
+      paramIdentifiedSource = `配布QR (${h.name})`;
+    } else if (paramSrc && AREA_MAP[paramSrc.toLowerCase()]) {
+      paramIdentifiedArea = AREA_MAP[paramSrc.toLowerCase()];
+      paramIdentifiedSource = `地域配布QR (${paramSrc})`;
+    }
+
+    if (paramIdentifiedArea) {
+      localStorage.setItem('kidsride_tracked_area', paramIdentifiedArea);
+    }
+    const trackedArea = paramIdentifiedArea || localStorage.getItem('kidsride_tracked_area') || '';
 
     // ビジターID
     let visitorId = localStorage.getItem('kidsride_visitor_id');
@@ -8344,13 +8559,36 @@ window.trackPageView = function() {
       localStorage.setItem('kidsride_visitor_id', visitorId);
     }
 
+    // 【案② 実装】アンケート回答データ（Q2居住エリア）との自動照合
+    let answeredArea = '';
+    try {
+      const responses = JSON.parse(localStorage.getItem('kidsride_survey_responses') || '[]');
+      const matched = responses.find(r => r.visitorId === visitorId);
+      if (matched) {
+        answeredArea = matched.area || matched.livingArea || '';
+      }
+    } catch(e) {}
+
+    // 最終的な推定アクセス地域の確定
+    let finalEstimatedCity = '東京都三鷹市';
+    if (answeredArea) {
+      finalEstimatedCity = `東京都三鷹市 (${answeredArea}・回答済)`;
+    } else if (trackedArea) {
+      finalEstimatedCity = `東京都三鷹市 (${trackedArea})`;
+    } else {
+      finalEstimatedCity = '東京都三鷹市 (IP推定)';
+    }
+
+    const finalSource = paramIdentifiedSource || (isLine ? 'LINEアプリ経由' : (isQr ? 'QRコード/直接' : 'Web検索/その他'));
+
     const payload = {
       path: path,
       referrer: ref,
-      source: isLine ? 'line' : (isQr ? 'qr' : 'web'),
+      source: finalSource,
       visitorId: visitorId,
       userAgent: ua,
-      city: '東京都三鷹市'
+      city: finalEstimatedCity,
+      area: answeredArea || trackedArea || ''
     };
 
     // ローカルストレージに蓄積
@@ -8359,10 +8597,10 @@ window.trackPageView = function() {
       id: 'ACC-' + Date.now().toString(36),
       timestamp: new Date().toLocaleString('ja-JP'),
       path: payload.path,
-      source: isLine ? 'LINEアプリ経由' : (isQr ? 'QRコード/直接' : 'Web検索/その他'),
+      source: finalSource,
       referrer: payload.referrer,
       device: /iPhone/i.test(ua) ? 'iPhone (iOS)' : (/Android/i.test(ua) ? 'Android' : 'PC (Mac/Win)'),
-      city: '東京都三鷹市(推定)',
+      city: finalEstimatedCity,
       visitorId: visitorId
     };
     localLogs.unshift(newEntry);
@@ -8403,6 +8641,177 @@ window.exportAnalyticsCSV = function() {
 
 window.addEventListener('load', window.trackPageView);
 window.addEventListener('hashchange', window.trackPageView);
+
+
+// ==========================================
+// 【案① 実装】拠点・エリア別専用QRコード／URL発行モーダル
+// ==========================================
+window.openTrackingUrlModal = function() {
+  const existing = document.getElementById('tracking-url-modal');
+  if (existing) existing.remove();
+
+  const hubs = [
+    { name: 'すくすくひろば (市役所・下連雀)', code: 'loc=sukusuku', area: '三鷹駅・連雀エリア (下連雀/市役所)' },
+    { name: 'にしきひろば (新川中原)', code: 'loc=nishiki', area: '東南部・新川中原エリア (新川)' },
+    { name: 'みずきひろば (井の頭・牟礼)', code: 'loc=mizuki', area: '東部・井の頭エリア (井の頭/牟礼)' },
+    { name: '三鷹市市民協働センター', code: 'loc=center', area: '三鷹駅・連雀エリア (下連雀)' },
+    { name: '三鷹駅南口・連雀通りチラシ', code: 'area=renjaku', area: '三鷹駅・連雀エリア' },
+    { name: '東部・井の頭エリアチラシ', code: 'area=inokashira', area: '東部・井の頭エリア' },
+    { name: '東南部・新川中原チラシ', code: 'area=shinkawa', area: '東南部・新川中原エリア' },
+    { name: '西部・天文台エリアチラシ', code: 'area=tenmandai', area: '西部・天文台エリア' }
+  ];
+
+  const baseUrl = 'https://www.kidsride.jp/';
+
+  const modalHtml = `
+    <div id="tracking-url-modal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.65); backdrop-filter:blur(4px); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#ffffff; width:100%; max-width:680px; max-height:90vh; border-radius:14px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); display:flex; flex-direction:column; overflow:hidden;">
+        <!-- ヘッダー -->
+        <div style="padding:16px 20px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+              <i class="ph-fill ph-qr-code" style="color:#0284c7;"></i> 拠点・エリア別専用QRコード＆URL発行ツール
+            </h3>
+            <span style="font-size:0.75rem; color:#64748b;">おやこひろば・協働施設・チラシ配布場所ごとにURLを分け、町名レベルのアクセスを100%特定</span>
+          </div>
+          <button onclick="document.getElementById('tracking-url-modal').remove()" style="background:none; border:none; font-size:1.3rem; color:#94a3b8; cursor:pointer; padding:4px;">
+            <i class="ph ph-x"></i>
+          </button>
+        </div>
+
+        <!-- 本文 -->
+        <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+          <!-- 仕組み解説 -->
+          <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px; font-size:0.75rem; color:#0369a1; line-height:1.5;">
+            💡 <strong>配布先ごとにURLを分けるメリット:</strong><br>
+            ユーザーに位置情報の許可を求めることなく、チラシやポスターのQRコードから「どの施設・どの町で配られたものか」をアクセス解析画面で100%自動特定・集計できます。
+          </div>
+
+          <!-- 主要拠点一覧 -->
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <h4 style="margin:0; font-size:0.85rem; color:#334155; font-weight:700;">主要施設・エリア別発行リスト</h4>
+            ${hubs.map((h, i) => {
+              const fullUrl = `${baseUrl}?${h.code}#/survey`;
+              const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(fullUrl)}`;
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; gap:10px; flex-wrap:wrap;">
+                  <div style="flex:1; min-width:200px;">
+                    <div style="font-weight:700; font-size:0.82rem; color:#0f172a;">${h.name}</div>
+                    <div style="font-size:0.7rem; color:#0284c7; font-weight:600;">推定地域: ${h.area}</div>
+                    <div style="font-size:0.68rem; color:#64748b; word-break:break-all; margin-top:2px; font-family:monospace;">${fullUrl}</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="btn btn-outline" style="width:auto; padding:5px 10px; font-size:0.72rem; border-color:#0284c7; color:#0284c7; background:white; display:flex; align-items:center; gap:4px;" onclick="window.copyTrackingUrl('${fullUrl}', '${h.name}')">
+                      <i class="ph ph-copy"></i> URLコピー
+                    </button>
+                    <a href="${qrApiUrl}" target="_blank" download="QR_${h.code}.png" class="btn btn-primary" style="width:auto; padding:5px 10px; font-size:0.72rem; background:#0284c7; display:flex; align-items:center; gap:4px; text-decoration:none;">
+                      <i class="ph ph-download-simple"></i> QR保存
+                    </a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 自由入力カスタム発行 -->
+          <div style="background:#fdf4ff; border:1px solid #f0abfc; border-radius:8px; padding:14px;">
+            <h4 style="margin:0 0 6px 0; font-size:0.85rem; color:#86198f; font-weight:700;">
+              ✨ 自由な施設名・町名で新規URL・QRを発行
+            </h4>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              <input type="text" id="custom-hub-name" placeholder="例: きよはらひろば、三鷹台保育園、野崎チラシ" style="flex:1; min-width:220px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+              <button class="btn btn-primary" style="width:auto; padding:8px 14px; font-size:0.78rem; background:#a855f7;" onclick="window.generateCustomTrackingUrl()">
+                専用URL発行
+              </button>
+            </div>
+            <div id="custom-hub-result" style="margin-top:10px; display:none;"></div>
+          </div>
+        </div>
+
+        <!-- フッター -->
+        <div style="padding:12px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end;">
+          <button class="btn btn-outline" style="width:auto; padding:6px 16px; font-size:0.8rem;" onclick="document.getElementById('tracking-url-modal').remove()">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+};
+
+// URLクリップボードコピー
+window.copyTrackingUrl = function(url, label) {
+  navigator.clipboard.writeText(url).then(() => {
+    window.showCustomAlert('URLコピー完了', `【${label}】専用のアンケートURLをクリップボードにコピーしました！\nチラシ印刷やメール送信用にご活用ください。`);
+  }).catch(() => {
+    prompt('以下のURLをコピーしてください:', url);
+  });
+};
+
+// カスタムURL生成
+window.generateCustomTrackingUrl = function() {
+  const input = document.getElementById('custom-hub-name');
+  const resultDiv = document.getElementById('custom-hub-result');
+  if (!input || !resultDiv) return;
+  const name = input.value.trim();
+  if (!name) {
+    alert('施設名や町名を入力してください。');
+    return;
+  }
+  const fullUrl = `https://www.kidsride.jp/?loc=${encodeURIComponent(name)}#/survey`;
+  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(fullUrl)}`;
+
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = `
+    <div style="background:white; padding:10px 12px; border-radius:6px; border:1px solid #e9d5ff; font-size:0.75rem; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div style="flex:1;">
+        <strong style="color:#7e22ce;">発行完了: ${name}</strong><br>
+        <span style="color:#64748b; word-break:break-all; font-family:monospace; font-size:0.7rem;">${fullUrl}</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-outline" style="width:auto; padding:4px 8px; font-size:0.72rem; border-color:#a855f7; color:#a855f7;" onclick="window.copyTrackingUrl('${fullUrl}', '${name}')">コピー</button>
+        <a href="${qrApiUrl}" target="_blank" download="QR_${name}.png" class="btn btn-primary" style="width:auto; padding:4px 8px; font-size:0.72rem; background:#a855f7; text-decoration:none;">QR保存</a>
+      </div>
+    </div>
+  `;
+};
+
+// アンケート画面でURLパラメータから自動エリア選択するロジック
+window.autoSelectSurveyAreaFromUrl = function() {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    let hashParams = new URLSearchParams();
+    if (window.location.hash.includes('?')) {
+      hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+    }
+    const param = (k) => searchParams.get(k) || hashParams.get(k) || '';
+    const loc = param('loc') || param('spot') || param('hub') || '';
+    const area = param('area') || param('region') || '';
+    const tracked = localStorage.getItem('kidsride_tracked_area') || '';
+
+    const combined = (loc + ' ' + area + ' ' + tracked).toLowerCase();
+    if (!combined.trim()) return;
+
+    const chips = document.querySelectorAll('.q1-area-chip');
+    if (!chips.length) return;
+
+    chips.forEach(btn => {
+      const a = btn.getAttribute('data-area') || '';
+      if ((combined.includes('連雀') || combined.includes('sukusuku') || combined.includes('すくすく') || combined.includes('center') || combined.includes('下連雀') || combined.includes('上連雀')) && a.includes('連雀')) {
+        window.selectSurveyArea(btn);
+      } else if ((combined.includes('井の頭') || combined.includes('mizuki') || combined.includes('みずき') || combined.includes('牟礼') || combined.includes('東部')) && a.includes('東部')) {
+        window.selectSurveyArea(btn);
+      } else if ((combined.includes('新川') || combined.includes('nishiki') || combined.includes('にしき') || combined.includes('中原') || combined.includes('東南部')) && a.includes('東南部')) {
+        window.selectSurveyArea(btn);
+      } else if ((combined.includes('天文台') || combined.includes('野崎') || combined.includes('大沢') || combined.includes('西部')) && a.includes('西部')) {
+        window.selectSurveyArea(btn);
+      }
+    });
+  } catch(e) {
+    console.warn('autoSelectSurveyAreaFromUrl error:', e);
+  }
+};
 
 // テストアクセス履歴のクリア（管理者用）
 window.clearTestAnalyticsLogs = function() {

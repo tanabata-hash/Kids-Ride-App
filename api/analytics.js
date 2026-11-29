@@ -4,6 +4,18 @@
 // サーバーレスインスタンス内での直近アクセスログ保持（最大300件）
 let recentLogs = [];
 
+const cityMap = {
+  'Tokyo': '東京都',
+  'Mitaka': '東京都三鷹市',
+  'Musashino': '東京都武蔵野市',
+  'Chofu': '東京都調布市',
+  'Fuchu': '東京都府中市',
+  'Koganei': '東京都小金井市',
+  'Suginami': '東京都杉並区',
+  'Setagaya': '東京都世田谷区',
+  'Kichijoji': '東京都武蔵野市(吉祥寺)'
+};
+
 export default async function handler(req, res) {
   // CORSヘッダー設定
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -22,17 +34,7 @@ export default async function handler(req, res) {
   // GET: 直近のアクセス解析データを取得
   // ==========================================
   if (req.method === 'GET') {
-    const cityMap = {
-      'Tokyo': '東京都',
-      'Mitaka': '東京都三鷹市',
-      'Musashino': '東京都武蔵野市',
-      'Chofu': '東京都調布市',
-      'Fuchu': '東京都府中市',
-      'Koganei': '東京都小金井市',
-      'Suginami': '東京都杉並区',
-      'Setagaya': '東京都世田谷区',
-      'Kichijoji': '東京都武蔵野市(吉祥寺)'
-    };
+// cityMap is declared at top level
 
     const totalPV = recentLogs.length;
     const uids = new Set(recentLogs.map(l => l.visitorId || l.ip));
@@ -92,7 +94,11 @@ export default async function handler(req, res) {
 
       // Vercel標準のエッジジオロケーションヘッダーから都市・地域・国を取得
       const rawCity = req.headers['x-vercel-ip-city'];
-      const city = rawCity ? decodeURIComponent(rawCity) : (body.city || '東京都');
+      const decodedVercelCity = rawCity ? decodeURIComponent(rawCity) : '';
+      // クライアント側で特定された詳細エリア（町名・拠点名・アンケート回答エリア）があれば最優先
+      const city = (body.city && body.city.includes('三鷹市'))
+        ? body.city
+        : (decodedVercelCity ? (cityMap[decodedVercelCity] || decodedVercelCity) : (body.city || '東京都三鷹市'));
       const region = req.headers['x-vercel-ip-country-region'] || '13';
       const country = req.headers['x-vercel-ip-country'] || 'JP';
       const ip = req.headers['x-forwarded-for']
