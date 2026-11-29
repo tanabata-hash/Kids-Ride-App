@@ -177,16 +177,16 @@ html_01_request_letter = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <title>アンケート調査協力および地域協働に関するご相談状</title>
 <style>
-  @page {{
+  @page {
     size: A4 portrait;
-    margin: 12mm 15mm 12mm 15mm;
+    margin: 8mm 10mm 8mm 10mm;
   }}
   * {{ box-sizing: border-box; }}
-  body {{
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
     color: #1e293b;
-    line-height: 1.5;
-    font-size: 8.8pt;
+    line-height: 1.35;
+    font-size: 7.8pt;
     margin: 0;
     padding: 0;
   }}
@@ -238,7 +238,7 @@ html_01_request_letter = f"""<!DOCTYPE html>
   }}
   table.summary-table th, table.summary-table td {{
     border: 1px solid #cbd5e1;
-    padding: 6px 10px;
+    padding: 5px 7px;
     vertical-align: top;
   }}
   table.summary-table th {{
@@ -325,7 +325,7 @@ html_01_request_letter = f"""<!DOCTYPE html>
 <div class="footer-sign">
   <div>
     <strong>一般社団法人KidsRide</strong>　代表理事：七夕 光明<br>
-    所在地：東京都三鷹市　連絡先：info@kidsride.jp / 公式サイト：https://www.kidsride.jp/
+    所在地：東京都三鷹市　連絡先：contact@kidsride.jp / 公式サイト：https://www.kidsride.jp/
   </div>
   <div style="text-align:right;">
     ご多忙の折、大変恐縮に存じますが、何卒温かいご指導・ご協力を賜りますようお願い申し上げます。
@@ -345,54 +345,52 @@ html_02_presentation_sheet = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <title>事業概要・地域課題・安全対策説明シート（地域協働版）</title>
 <style>
-  @page {{
+  @page {
     size: A4 portrait;
-    margin: 10mm 12mm 10mm 12mm;
+    margin: 8mm 10mm 8mm 10mm;
   }}
   * {{ box-sizing: border-box; }}
-  body {{
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
     color: #1e293b;
-    line-height: 1.45;
-    font-size: 8.5pt;
+    line-height: 1.35;
+    font-size: 7.8pt;
     margin: 0;
     padding: 0;
   }}
   .page-container {{
     page-break-after: always;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    height: 272mm;
+    max-height: 272mm;
+    box-sizing: border-box;
   }}
   .page-container:last-child {{
     page-break-after: auto;
   }}
-  .top-banner {{
+  .top-banner {
     background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
     color: white;
-    padding: 10px 14px;
-    border-radius: 8px;
+    padding: 5px 10px;
+    border-radius: 5px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
   }}
   .section-card {{
     background: white;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 9px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    padding: 5px 7px;
+    margin-bottom: 4px;
   }}
   .section-header {{
-    font-size: 9.8pt;
+    font-size: 9.0pt;
     font-weight: 800;
     color: #0369a1;
     border-bottom: 2px solid #bae6fd;
-    padding-bottom: 4px;
-    margin-bottom: 6px;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -412,7 +410,7 @@ html_02_presentation_sheet = f"""<!DOCTYPE html>
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     padding: 7px 9px;
-    font-size: 8.2pt;
+    font-size: 8.0pt;
   }}
   .badge {{
     background: #0284c7;
@@ -450,16 +448,46 @@ html_02_presentation_sheet = f"""<!DOCTYPE html>
       </div>
       <div class="grid-3">
         <div class="sub-box" style="border-left:4px solid #ef4444; background:#fef2f2;">
-          <strong style="color:#991b1b; display:block; margin-bottom:3px;">① 第一希望園の断念・遠距離通園</strong>
-          三鷹市内でも希望園に入園できず、自宅から離れた保育園に通う世帯が多数存在。雨天時や体調不良時の送迎が過酷を極め、就労継続の危機に直結しています。
+          <strong style="color:#991b1b; display:block; margin-bottom:2px;">① 第一希望園の断念・遠距離通園</strong>
+          希望園に入れず遠距離通園となる世帯が多数存在。雨天時や体調不良時の送迎が過酷を極め、就労継続の危機に直結しています。
         </div>
         <div class="sub-box" style="border-left:4px solid #f59e0b; background:#fffbeb;">
-          <strong style="color:#92400e; display:block; margin-bottom:3px;">② 学童・のびのび広場のお迎えの壁</strong>
-          小学生になっても、低学年の夕方帰宅や「のびのびひろば（トワイライトステイ〜22時）」利用時の夜間送迎に親が対応できず、民間託児サービスに頼らざるを得ない現状があります。
+          <strong style="color:#92400e; display:block; margin-bottom:2px;">② 学童・のびのび広場のお迎えの壁</strong>
+          小学生低学年の夕方帰宅や「のびのびひろば（トワイライトステイ〜22時）」利用時の夜間送迎に親が対応できない現状があります。
         </div>
         <div class="sub-box" style="border-left:4px solid #8b5cf6; background:#f5f3ff;">
-          <strong style="color:#6d28d9; display:block; margin-bottom:3px;">③ 近隣コミュニティの希薄化と孤立</strong>
-          「近所に知り合いや頼れる実家がいない」「少し預かってほしいと言えない」という心理的孤立から、夕方の育児がワンオペパニックに陥る構造的課題があります。
+          <strong style="color:#6d28d9; display:block; margin-bottom:2px;">③ 近隣互助の希薄化と孤立</strong>
+          「近所に頼れる人がいない」という孤立から夕方の育児がワンオペに陥り、日常の隙間を埋めるセーフティネットが不足しています。
+        </div>
+      </div>
+
+      <!-- 三鷹市民アンケート実態調査 速報データ（市民協働センター連携） -->
+      <div style="margin-top:6px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:6px; padding:6px 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="font-weight:700; color:#0369a1; font-size:8.3pt;">📊 三鷹市子育て世帯実態調査 速報値（11世帯回答／市民協働センター「おやこひろば協議会」連携実施中）</span>
+          <span style="font-size:7.2pt; color:#0284c7; background:white; padding:1px 6px; border-radius:4px; border:1px solid #7dd3fc; font-weight:bold;">リアルタイム集計</span>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; text-align:center;">
+          <div style="background:white; border-radius:4px; padding:4px 2px; border:1px solid #e0f2fe;">
+            <div style="font-size:6.8pt; color:#64748b;">送迎の壁 経験率</div>
+            <div style="font-size:11pt; font-weight:800; color:#e11d48; line-height:1.1;">36<span style="font-size:7.5pt;">%</span></div>
+            <div style="font-size:6.5pt; color:#475569;">4世帯が園選択時に困惑</div>
+          </div>
+          <div style="background:white; border-radius:4px; padding:4px 2px; border:1px solid #e0f2fe;">
+            <div style="font-size:6.8pt; color:#64748b;">サポーター協力意向</div>
+            <div style="font-size:11pt; font-weight:800; color:#0284c7; line-height:1.1;">73<span style="font-size:7.5pt;">%</span></div>
+            <div style="font-size:6.5pt; color:#475569;">ついで送迎に前向き</div>
+          </div>
+          <div style="background:white; border-radius:4px; padding:4px 2px; border:1px solid #e0f2fe;">
+            <div style="font-size:6.8pt; color:#64748b;">のびのび広場送迎希望</div>
+            <div style="font-size:11pt; font-weight:800; color:#d97706; line-height:1.1;">55<span style="font-size:7.5pt;">%</span></div>
+            <div style="font-size:6.5pt; color:#475569;">トワイライトステイ需要</div>
+          </div>
+          <div style="background:white; border-radius:4px; padding:4px 2px; border:1px solid #e0f2fe;">
+            <div style="font-size:6.8pt; color:#64748b;">助け合い送迎利用意向</div>
+            <div style="font-size:11pt; font-weight:800; color:#16a34a; line-height:1.1;">100<span style="font-size:7.5pt;">%</span></div>
+            <div style="font-size:6.5pt; color:#475569;">急な残業・突発SOSに</div>
+          </div>
         </div>
       </div>
     </div>
@@ -589,8 +617,8 @@ html_02_presentation_sheet = f"""<!DOCTYPE html>
       </div>
       <div style="display:flex; justify-content:space-between; gap:6px; font-size:7.8pt; text-align:center;">
         <div style="flex:1; background:#f1f5f9; padding:6px 4px; border-radius:6px; border:1px solid #cbd5e1;">
-          <strong style="color:#0f172a; display:block;">STEP 1: 実態把握（現在）</strong>
-          市内保護者アンケート調査<br>地域支援機関へのご相談・助言受取
+          <strong style="color:#0f172a; display:block;">STEP 1: 実態把握（推進中）</strong>
+          市内アンケート調査（市民協働センター「おやこひろば協議会」連携）<br>地域支援機関へのご相談・助言受取
         </div>
         <div style="display:flex; align-items:center; color:#cbd5e1; font-weight:bold;">▶</div>
         <div style="flex:1; background:#e0f2fe; padding:6px 4px; border-radius:6px; border:1px solid #7dd3fc;">
@@ -629,9 +657,9 @@ html_03_citizen_flyer = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <title>三鷹市 子育て世帯の通園・送迎アンケート</title>
 <style>
-  @page {{
+  @page {
     size: A4 portrait;
-    margin: 10mm 12mm 10mm 12mm;
+    margin: 8mm 10mm 8mm 10mm;
   }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -645,10 +673,9 @@ html_03_citizen_flyer = f"""<!DOCTYPE html>
     border: 3px solid #0284c7;
     border-radius: 12px;
     padding: 12px 16px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    height: 272mm;
+    max-height: 272mm;
+    box-sizing: border-box;
   }}
   .header {{
     text-align: center;
@@ -852,7 +879,7 @@ html_03_citizen_flyer = f"""<!DOCTYPE html>
   <div class="footer-note">
     <div>
       <strong>実施主体：一般社団法人KidsRide</strong>（三鷹市） 代表理事 七夕 光明<br>
-      お問い合わせ：info@kidsride.jp　公式サイト：https://www.kidsride.jp/
+      お問い合わせ：contact@kidsride.jp　公式サイト：https://www.kidsride.jp/
     </div>
     <div style="text-align:right;">
       ※本アンケート結果は統計処理され、地域のより良い子育て環境設計のために活用されます。
@@ -873,16 +900,16 @@ html_07_hearing_sheet = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <title>地域協働・サービス推進アドバイス ヒアリング相談シート</title>
 <style>
-  @page {{
+  @page {
     size: A4 portrait;
-    margin: 12mm 14mm 12mm 14mm;
+    margin: 8mm 10mm 8mm 10mm;
   }}
   * {{ box-sizing: border-box; }}
-  body {{
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
     color: #1e293b;
-    line-height: 1.45;
-    font-size: 8.8pt;
+    line-height: 1.35;
+    font-size: 7.8pt;
     margin: 0;
     padding: 0;
   }}
@@ -907,7 +934,7 @@ html_07_hearing_sheet = f"""<!DOCTYPE html>
     font-weight: 800;
     color: #0369a1;
     font-size: 9.5pt;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -988,7 +1015,7 @@ html_07_hearing_sheet = f"""<!DOCTYPE html>
 </div>
 
 <div style="text-align:right; font-size:7.5pt; color:#64748b; margin-top:6px;">
-  一般社団法人KidsRide（info@kidsride.jp） 本日の貴重なお時間を心より感謝申し上げます。
+  一般社団法人KidsRide（contact@kidsride.jp） 本日の貴重なお時間を心より感謝申し上げます。
 </div>
 
 </body>
