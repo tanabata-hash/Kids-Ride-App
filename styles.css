@@ -56,17 +56,6 @@ body {
   background-color: transparent;
 }
 
-  width: 100%;
-  max-width: 480px; /* Simulate mobile on desktop */
-  min-height: 100vh;
-  background-color: var(--surface);
-  position: relative;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  overflow-x: hidden;
-}
-
 /* Header */
 header {
   padding: 20px;
