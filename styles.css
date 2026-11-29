@@ -44,6 +44,27 @@ body {
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
+  transition: max-width 0.2s ease;
+}
+
+/* 管理画面・ダッシュボード専用のワイドレイアウト (PC表示に最適化) */
+.app-container.admin-mode {
+  max-width: 1240px;
+  width: 96%;
+  margin: 0 auto;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+  width: 100%;
+  max-width: 480px; /* Simulate mobile on desktop */
+  min-height: 100vh;
+  background-color: var(--surface);
+  position: relative;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
 }
 
 /* Header */
