@@ -5499,16 +5499,25 @@ function AdminView() {
                     <td style="padding:8px; white-space:nowrap; font-weight:600;">${l.timestamp}</td>
                     <td style="padding:8px;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">${l.path}</span></td>
                     <td style="padding:8px; white-space:nowrap;">
-                      ${l.source.includes('LINE') || l.source.includes('のぞみ')
-                        ? `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-chat-circle-dots"></i> LINE (のぞみ園)</span>`
-                        : (l.source.includes('配布資料') || l.source.includes('協働センター')
-                          ? `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-file-text"></i> 配布資料QR</span>`
-                          : (l.source.includes('名刺')
-                            ? `<span style="background:#fff7ed; color:#c2410c; border:1px solid #fdba74; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-identification-card"></i> 名刺カードQR</span>`
-                            : `<span style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:2px 7px; border-radius:4px; font-weight:600; font-size:0.7rem;">${l.source}</span>`
-                          )
-                        )
-                      }
+                      ${(() => {
+                        const s = l.source || '';
+                        if (s.includes('LINE') || s.includes('のぞみ')) {
+                          return `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-chat-circle-dots"></i> LINE (のぞみ園)</span>`;
+                        }
+                        if (s.includes('子育てコンビニ') || s.includes('conbini')) {
+                          return `<span style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-storefront"></i> 子育てコンビニQR</span>`;
+                        }
+                        if (s.includes('社協') || s.includes('shakyo')) {
+                          return `<span style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-handshake"></i> 三鷹市社協QR</span>`;
+                        }
+                        if (s.includes('配布資料') || s.includes('協働センター')) {
+                          return `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-file-text"></i> 協働センターQR</span>`;
+                        }
+                        if (s.includes('名刺')) {
+                          return `<span style="background:#fff7ed; color:#c2410c; border:1px solid #fdba74; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-identification-card"></i> 名刺カードQR</span>`;
+                        }
+                        return `<span style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:2px 7px; border-radius:4px; font-weight:600; font-size:0.7rem;">${s}</span>`;
+                      })()}
                     </td>
                     <td style="padding:8px; color:#64748b;">${l.device}</td>
                     <td style="padding:8px;">
@@ -8540,7 +8549,13 @@ window.trackPageView = function() {
     let paramIdentifiedArea = '';
     let paramIdentifiedSource = '';
 
-    if (paramLoc && HUB_MAP[paramLoc.toLowerCase()]) {
+    if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini') {
+      paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ連携)';
+      paramIdentifiedSource = '配布資料QR (子育てコンビニ様)';
+    } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo') {
+      paramIdentifiedArea = '三鷹市全域 (社会福祉協議会連携)';
+      paramIdentifiedSource = '配布資料QR (三鷹市社協様)';
+    } else if (paramLoc && HUB_MAP[paramLoc.toLowerCase()]) {
       const h = HUB_MAP[paramLoc.toLowerCase()];
       paramIdentifiedArea = h.area;
       paramIdentifiedSource = `拠点QR (${h.name})`;
@@ -8600,7 +8615,11 @@ window.trackPageView = function() {
       finalSource = paramIdentifiedSource;
     } else if (paramSrc === 'nozomi' || paramSrc === 'line_mom' || isLine) {
       finalSource = 'LINE共有 (のぞみ幼稚園保護者)';
-    } else if (paramSrc === 'center_flyer' || paramSrc === 'kyodo') {
+    } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini' || paramLoc === 'conbini') {
+      finalSource = '配布資料QR (子育てコンビニ様)';
+    } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo' || paramLoc === 'shakyo') {
+      finalSource = '配布資料QR (三鷹市社協様)';
+    } else if (paramSrc === 'center_flyer' || paramSrc === 'kyodo' || paramLoc === 'center') {
       finalSource = '協働センター・配布資料QR';
     } else if (paramSrc === 'meishi' || paramSrc === 'card') {
       finalSource = '名刺カードQR (手渡し)';
@@ -8685,6 +8704,8 @@ window.openTrackingUrlModal = function() {
 
   const hubs = [
     { name: '🟢 のぞみ幼稚園 保護者LINE共有用', code: 'src=nozomi', area: '東部・井の頭 / 連雀エリア (のぞみ園)' },
+    { name: '🏪 NPO法人子育てコンビニ様 面談配布資料用QR', code: 'src=conbini', area: '三鷹市全域 (子育てコンビニ連携)' },
+    { name: '🤝 三鷹市社会福祉協議会様 面談配布資料用QR', code: 'src=shakyo', area: '三鷹市全域 (社協・地域福祉連携)' },
     { name: '📄 三鷹市市民協働センター 配布資料用QR', code: 'src=center_flyer', area: '三鷹駅・連雀エリア (下連雀・協働施設)' },
     { name: '🪪 名刺カード式QR (手渡し専用)', code: 'src=meishi', area: '三鷹市内全域 (対面・行政面談)' },
     { name: 'すくすくひろば (市役所・下連雀)', code: 'loc=sukusuku', area: '三鷹駅・連雀エリア (下連雀/市役所)' },
