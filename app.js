@@ -4158,16 +4158,20 @@ window.submitSurveyForm = function(event) {
   state.surveyResponses.unshift(newResponse);
   localStorage.setItem('kidsride_survey_responses', JSON.stringify(state.surveyResponses));
 
-  // 【案② 実装】アンケートで回答されたエリアをアクセスログ（推定アクセス地域）に即座に紐付け・上書き
+  // 【案② 実装】アンケートで回答されたエリア ＆ 園名（のぞみ幼稚園等）をアクセスログに即座に紐付け・上書き
   try {
     const answeredArea = newResponse.area || livingArea || '三鷹市内';
+    const isNozomi = (kindergarten && kindergarten.includes('のぞみ')) || 
+                     (comments && comments.includes('のぞみ')) ||
+                     (barrierDetail && barrierDetail.includes('のぞみ'));
     let localLogs = JSON.parse(localStorage.getItem('kidsride_analytics_events') || '[]');
     let updated = false;
     localLogs = localLogs.map(l => {
       if (l.visitorId === visitorId || !l.city.includes('回答済')) {
         updated = true;
         return Object.assign({}, l, {
-          city: `東京都三鷹市 (${answeredArea}・回答済)`
+          city: `東京都三鷹市 (${answeredArea}・回答済)`,
+          source: isNozomi ? 'LINE共有 (のぞみ幼稚園保護者)' : (l.source || 'アンケート回答')
         });
       }
       return l;
@@ -5190,7 +5194,7 @@ function AdminView() {
         id: 'ACC-MOM-07',
         timestamp: '2026/11/26 21:15:22',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'iPhone (iOS)',
         city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
         areaGroup: 'renjaku',
@@ -5200,7 +5204,7 @@ function AdminView() {
         id: 'ACC-MOM-06',
         timestamp: '2026/11/26 20:25:40',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'Android',
         city: '東京都三鷹市 (東部・井の頭エリア・回答済)',
         areaGroup: 'tobu',
@@ -5210,7 +5214,7 @@ function AdminView() {
         id: 'ACC-MOM-05',
         timestamp: '2026/11/26 20:05:11',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'iPhone (iOS)',
         city: '東京都三鷹市 (西部・天文台エリア・回答済)',
         areaGroup: 'seibu',
@@ -5220,7 +5224,7 @@ function AdminView() {
         id: 'ACC-MOM-04',
         timestamp: '2026/11/25 20:38:12',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'iPhone (iOS)',
         city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
         areaGroup: 'renjaku',
@@ -5230,7 +5234,7 @@ function AdminView() {
         id: 'ACC-MOM-03',
         timestamp: '2026/11/25 20:23:45',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'Android',
         city: '東京都三鷹市 (東南部・新川中原エリア・回答済)',
         areaGroup: 'nanbu',
@@ -5240,7 +5244,7 @@ function AdminView() {
         id: 'ACC-MOM-02',
         timestamp: '2026/11/25 20:08:19',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'iPhone (iOS)',
         city: '東京都三鷹市 (東部・井の頭エリア・回答済)',
         areaGroup: 'tobu',
@@ -5250,7 +5254,7 @@ function AdminView() {
         id: 'ACC-MOM-01',
         timestamp: '2026/11/25 19:58:30',
         path: '/#survey',
-        source: 'LINEアプリ経由',
+        source: 'LINE共有 (のぞみ幼稚園保護者)',
         device: 'iPhone (iOS)',
         city: '東京都三鷹市 (三鷹駅・連雀エリア・回答済)',
         areaGroup: 'renjaku',
@@ -5494,7 +5498,18 @@ function AdminView() {
                   <tr style="border-bottom:1px solid #f1f5f9;">
                     <td style="padding:8px; white-space:nowrap; font-weight:600;">${l.timestamp}</td>
                     <td style="padding:8px;"><span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">${l.path}</span></td>
-                    <td style="padding:8px; font-weight:600; color:#334155;">${l.source}</td>
+                    <td style="padding:8px; white-space:nowrap;">
+                      ${l.source.includes('LINE') || l.source.includes('のぞみ')
+                        ? `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-chat-circle-dots"></i> LINE (のぞみ園)</span>`
+                        : (l.source.includes('配布資料') || l.source.includes('協働センター')
+                          ? `<span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-file-text"></i> 配布資料QR</span>`
+                          : (l.source.includes('名刺')
+                            ? `<span style="background:#fff7ed; color:#c2410c; border:1px solid #fdba74; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-identification-card"></i> 名刺カードQR</span>`
+                            : `<span style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:2px 7px; border-radius:4px; font-weight:600; font-size:0.7rem;">${l.source}</span>`
+                          )
+                        )
+                      }
+                    </td>
                     <td style="padding:8px; color:#64748b;">${l.device}</td>
                     <td style="padding:8px;">
                       <span style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px; font-weight:700; font-size:0.71rem; ${badgeStyle}">
@@ -8579,7 +8594,25 @@ window.trackPageView = function() {
       finalEstimatedCity = '東京都三鷹市 (IP推定)';
     }
 
-    const finalSource = paramIdentifiedSource || (isLine ? 'LINEアプリ経由' : (isQr ? 'QRコード/直接' : 'Web検索/その他'));
+    // 【流入チャネル精密判定: 妻のLINE(のぞみ幼稚園) vs 協働センター配布資料QR vs 名刺カードQR】
+    let finalSource = '';
+    if (paramIdentifiedSource) {
+      finalSource = paramIdentifiedSource;
+    } else if (paramSrc === 'nozomi' || paramSrc === 'line_mom' || isLine) {
+      finalSource = 'LINE共有 (のぞみ幼稚園保護者)';
+    } else if (paramSrc === 'center_flyer' || paramSrc === 'kyodo') {
+      finalSource = '協働センター・配布資料QR';
+    } else if (paramSrc === 'meishi' || paramSrc === 'card') {
+      finalSource = '名刺カードQR (手渡し)';
+    } else if (isQr && (path.includes('survey') || window.location.hash.includes('survey'))) {
+      // アンケートURL(#survey)が直接開かれたQRコード ＝ 協働センター配布資料チラシ
+      finalSource = '協働センター・配布資料QR';
+    } else if (isQr && (path === '/' || path === '')) {
+      // トップページが開かれたQRコード ＝ 名刺カード式QR
+      finalSource = '名刺カードQR (手渡し)';
+    } else {
+      finalSource = 'Web検索/その他';
+    }
 
     const payload = {
       path: path,
@@ -8651,6 +8684,9 @@ window.openTrackingUrlModal = function() {
   if (existing) existing.remove();
 
   const hubs = [
+    { name: '🟢 のぞみ幼稚園 保護者LINE共有用', code: 'src=nozomi', area: '東部・井の頭 / 連雀エリア (のぞみ園)' },
+    { name: '📄 三鷹市市民協働センター 配布資料用QR', code: 'src=center_flyer', area: '三鷹駅・連雀エリア (下連雀・協働施設)' },
+    { name: '🪪 名刺カード式QR (手渡し専用)', code: 'src=meishi', area: '三鷹市内全域 (対面・行政面談)' },
     { name: 'すくすくひろば (市役所・下連雀)', code: 'loc=sukusuku', area: '三鷹駅・連雀エリア (下連雀/市役所)' },
     { name: 'にしきひろば (新川中原)', code: 'loc=nishiki', area: '東南部・新川中原エリア (新川)' },
     { name: 'みずきひろば (井の頭・牟礼)', code: 'loc=mizuki', area: '東部・井の頭エリア (井の頭/牟礼)' },
