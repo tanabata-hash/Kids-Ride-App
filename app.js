@@ -3562,7 +3562,8 @@ function SurveyView() {
                 <option value="大沢台保育園">大沢台保育園（大沢2）</option>
               </optgroup>
 
-              <optgroup label="【三鷹市内の私立・公私連携・認証保育園（全25園以上）】">
+              <optgroup label="【三鷹市内の私立・公私連携・企業主導型・認証保育園（全25園以上）】">
+                <option value="さくら保育園">さくら保育園（下連雀3）</option>
                 <option value="あゆみ保育園">あゆみ保育園（上連雀7）</option>
                 <option value="井の頭保育園">井の頭保育園（井の頭3）</option>
                 <option value="ケンパ井の頭">ケンパ井の頭（井の頭1）</option>
@@ -5501,6 +5502,9 @@ function AdminView() {
                     <td style="padding:8px; white-space:nowrap;">
                       ${(() => {
                         const s = l.source || '';
+                        if (s.includes('さくら') || s.includes('sakura')) {
+                          return `<span style="background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-flower"></i> さくら保育園QR</span>`;
+                        }
                         if (s.includes('LINE') || s.includes('のぞみ')) {
                           return `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-chat-circle-dots"></i> LINE (のぞみ園)</span>`;
                         }
@@ -8549,7 +8553,10 @@ window.trackPageView = function() {
     let paramIdentifiedArea = '';
     let paramIdentifiedSource = '';
 
-    if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini') {
+    if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
+      paramIdentifiedArea = '三鷹駅・連雀エリア (下連雀・さくら保育園)';
+      paramIdentifiedSource = '配布資料QR (さくら保育園様)';
+    } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini') {
       paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ連携)';
       paramIdentifiedSource = '配布資料QR (子育てコンビニ様)';
     } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo') {
@@ -8615,6 +8622,8 @@ window.trackPageView = function() {
       finalSource = paramIdentifiedSource;
     } else if (paramSrc === 'nozomi' || paramSrc === 'line_mom' || isLine) {
       finalSource = 'LINE共有 (のぞみ幼稚園保護者)';
+    } else if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
+      finalSource = '配布資料QR (さくら保育園様)';
     } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini' || paramLoc === 'conbini') {
       finalSource = '配布資料QR (子育てコンビニ様)';
     } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo' || paramLoc === 'shakyo') {
@@ -8703,6 +8712,7 @@ window.openTrackingUrlModal = function() {
   if (existing) existing.remove();
 
   const hubs = [
+    { name: '🌸 さくら保育園様 面談配布資料・ポスター用QR', code: 'src=sakura', area: '三鷹駅・連雀エリア (下連雀3・さくら保育園)' },
     { name: '🟢 のぞみ幼稚園 保護者LINE共有用', code: 'src=nozomi', area: '東部・井の頭 / 連雀エリア (のぞみ園)' },
     { name: '🏪 NPO法人子育てコンビニ様 面談配布資料用QR', code: 'src=conbini', area: '三鷹市全域 (子育てコンビニ連携)' },
     { name: '🤝 三鷹市社会福祉協議会様 面談配布資料用QR', code: 'src=shakyo', area: '三鷹市全域 (社協・地域福祉連携)' },
@@ -8853,9 +8863,18 @@ window.autoSelectSurveyAreaFromUrl = function() {
     const chips = document.querySelectorAll('.q1-area-chip');
     if (!chips.length) return;
 
+    // さくら保育園の場合、園名セレクトも自動選択
+    if (combined.includes('sakura') || combined.includes('さくら')) {
+      const kgSelect = document.getElementById('q_kindergarten_select');
+      if (kgSelect) {
+        kgSelect.value = 'さくら保育園';
+        if (window.handleKindergartenChange) window.handleKindergartenChange(kgSelect);
+      }
+    }
+
     chips.forEach(btn => {
       const a = btn.getAttribute('data-area') || '';
-      if ((combined.includes('連雀') || combined.includes('sukusuku') || combined.includes('すくすく') || combined.includes('center') || combined.includes('下連雀') || combined.includes('上連雀')) && a.includes('連雀')) {
+      if ((combined.includes('sakura') || combined.includes('さくら') || combined.includes('連雀') || combined.includes('sukusuku') || combined.includes('すくすく') || combined.includes('center') || combined.includes('下連雀') || combined.includes('上連雀')) && a.includes('連雀')) {
         window.selectSurveyArea(btn);
       } else if ((combined.includes('井の頭') || combined.includes('mizuki') || combined.includes('みずき') || combined.includes('牟礼') || combined.includes('東部')) && a.includes('東部')) {
         window.selectSurveyArea(btn);
