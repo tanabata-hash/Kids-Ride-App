@@ -239,8 +239,11 @@ let configuredWebhookUrl = process.env.SURVEY_WEBHOOK_URL || '';
 // Supabase PostgREST ヘルパー（外部npmパッケージ不要・標準fetch利用）
 // ============================================================================
 function getSupabaseConfig() {
-  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/rest\/v1\/?$/, '')
+    .replace(/\/$/, '');
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim();
   return { url, key, enabled: Boolean(url && key) };
 }
 
