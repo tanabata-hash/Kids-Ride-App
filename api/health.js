@@ -35,9 +35,11 @@ export default async function handler(req, res) {
 
   const headers = {
     'apikey': key,
-    'Authorization': `Bearer ${key}`,
     'Content-Type': 'application/json'
   };
+  if (!key.startsWith('sb_secret_')) {
+    headers['Authorization'] = `Bearer ${key}`;
+  }
 
   try {
     // 1. Readチェック: survey_responses の件数を軽量クエリで確認

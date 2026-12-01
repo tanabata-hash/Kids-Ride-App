@@ -245,11 +245,15 @@ function getSupabaseConfig() {
 }
 
 function getSupabaseHeaders(key) {
-  return {
+  const headers = {
     'apikey': key,
-    'Authorization': `Bearer ${key}`,
     'Content-Type': 'application/json'
   };
+  // 新形式の sb_secret_ キーはJWTではないため Authorization: Bearer を付けない（PostgREST 401防止）
+  if (!key.startsWith('sb_secret_')) {
+    headers['Authorization'] = `Bearer ${key}`;
+  }
+  return headers;
 }
 
 function sanitizeSurveyItem(item) {
