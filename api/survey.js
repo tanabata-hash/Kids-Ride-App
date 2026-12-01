@@ -1,15 +1,16 @@
-// Vercel Serverless Function: 三鷹市保護者送迎アンケート回答 受信・メール通知・集約・スプレッドシート連携API
+// Vercel Serverless Function: 三鷹市保護者送迎アンケート回答 受信・Supabase永続化・メール通知・スプレッドシート連携API
 // エンドポイント: POST /api/survey, GET /api/survey
 
 const FORMSUBMIT_TOKEN = '8110355a424c7cae2d1068e2dfc68556'; // tanabata@kidsride.jp 認証済トークン
 
-// サーバーレスインスタンス内での回答データ蓄積キャッシュ（実受領済みの実回答7名分をシード保持）
-let surveyStore = [
+// 初期シード回答データ（実受領済みの11世帯分）
+const SEED_SURVEYS = [
   {
     id: 'SURVEY-427203',
     submittedAt: '2026/11/26 21:17',
     name: '三鷹市保護者 様',
     childAges: ['4〜5歳（年中・年長）', '小学校高学年（4〜6年生）'],
+    area: '三鷹駅・連雀エリア',
     kindergarten: '三鷹市内の幼稚園・保育園',
     transportMethods: ['自転車（子ども乗せ・電動アシスト含む）'],
     barrierToFirstChoice: 'なかった（自宅近くや通勤経路など、通いやすい園が第一希望だった）',
@@ -29,6 +30,7 @@ let surveyStore = [
     submittedAt: '2026/11/26 20:28',
     name: '三鷹市保護者 様',
     childAges: ['4〜5歳（年中・年長）'],
+    area: '三鷹駅・連雀エリア',
     kindergarten: '三鷹市内の認可保育園',
     transportMethods: ['自転車（子ども乗せ・電動アシスト含む）'],
     barrierToFirstChoice: 'なかった（自宅近くや通勤経路など、通いやすい園が第一希望だった）',
@@ -48,6 +50,7 @@ let surveyStore = [
     submittedAt: '2026/11/26 20:08',
     name: '三鷹のぞみ幼稚園保護者 様',
     childAges: ['4〜5歳（年中・年長）', '小学校高学年（4〜6年生）'],
+    area: '東部（井の頭・牟礼）エリア',
     kindergarten: '三鷹のぞみ幼稚園',
     transportMethods: ['自転車（子ども乗せ・電動アシスト含む）'],
     barrierToFirstChoice: 'なかった（自宅近くや通勤経路など、通いやすい園が第一希望だった）',
@@ -67,6 +70,7 @@ let surveyStore = [
     submittedAt: '2026/11/25 20:00',
     name: '皮籠石 様 (kawagoishi)',
     childAges: ['年少（3〜4歳）'],
+    area: '三鷹駅・連雀エリア',
     kindergarten: '三鷹市立あゆみ保育園',
     transportMethods: ['電動アシスト自転車', '徒歩'],
     barrierToFirstChoice: 'はい（第一希望を断念した経験がある）',
@@ -86,6 +90,7 @@ let surveyStore = [
     submittedAt: '2026/11/25 20:10',
     name: '藤原 萌子 様 (moeko fujiwara)',
     childAges: ['年中（4〜5歳）'],
+    area: '三鷹駅・連雀エリア',
     kindergarten: '三鷹市立あゆみ保育園周辺',
     transportMethods: ['自転車（子ども乗せ・電動含む）', '徒歩'],
     barrierToFirstChoice: 'はい（第一希望を断念した経験がある）',
@@ -105,6 +110,7 @@ let surveyStore = [
     submittedAt: '2026/11/25 20:25',
     name: '溝尻 祥子 様 (mizojiri shoko)',
     childAges: ['年少（3〜4歳）'],
+    area: '東南部（新川・中原・北野）エリア',
     kindergarten: '三鷹市内認可保育園',
     transportMethods: ['電動アシスト自転車'],
     barrierToFirstChoice: 'はい（第一希望を断念した経験がある）',
@@ -124,6 +130,7 @@ let surveyStore = [
     submittedAt: '2026/11/25 20:40',
     name: '高橋 由紀子 様 (yukiko takahashi)',
     childAges: ['年長（5〜6歳）', '2歳児（未満児）'],
+    area: '西部（深大寺・野崎・大沢）エリア',
     kindergarten: '三鷹市立保育施設',
     transportMethods: ['徒歩', '自転車'],
     barrierToFirstChoice: 'なかった（通いやすさ・近さを最優先にした）',
@@ -137,8 +144,7 @@ let surveyStore = [
     supporterInterest: 'ついでであれば、喜んで協力したい（困った時はお互い様だから）',
     comments: '下の子の送迎のついでに、同じ方向のお友達を一緒に連れて帰るくらいなら気軽に協力できます。困ったときはお互い様の関係が地域にできたら嬉しいです。',
     email: ''
-  }
-,
+  },
   {
     id: 'SURVEY-526484',
     submittedAt: '2026/11/28 21:05',
@@ -225,8 +231,125 @@ let surveyStore = [
   }
 ];
 
-// 動的設定Webhook URL
+// Supabase未設定時用のフォールバックキャッシュ
+let memoryFallbackStore = [...SEED_SURVEYS];
 let configuredWebhookUrl = process.env.SURVEY_WEBHOOK_URL || '';
+
+// ============================================================================
+// Supabase PostgREST ヘルパー（外部npmパッケージ不要・標準fetch利用）
+// ============================================================================
+function getSupabaseConfig() {
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+  return { url, key, enabled: Boolean(url && key) };
+}
+
+function getSupabaseHeaders(key) {
+  return {
+    'apikey': key,
+    'Authorization': `Bearer ${key}`,
+    'Content-Type': 'application/json'
+  };
+}
+
+function sanitizeSurveyItem(item) {
+  if (!item || !item.id) return null;
+  if (item.email && item.email.includes('example.com')) return null;
+  const cleaned = { ...item };
+  if (cleaned.email && cleaned.email.includes('kidsride-monitor.jp')) {
+    cleaned.email = '';
+  }
+  return cleaned;
+}
+
+function toSupabaseRow(item) {
+  return {
+    id: String(item.id),
+    submitted_at: item.submittedAt || '',
+    name: item.name || '',
+    area: item.area || item.livingArea || '',
+    living_area: item.livingArea || '',
+    kindergarten: item.kindergarten || '',
+    email: item.email || '',
+    visitor_id: item.visitorId || '',
+    payload: item,
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function upsertSurveysToSupabase(items) {
+  const { url, key, enabled } = getSupabaseConfig();
+  if (!enabled) return false;
+  const validItems = items.map(sanitizeSurveyItem).filter(Boolean);
+  if (validItems.length === 0) return true;
+
+  const rows = validItems.map(toSupabaseRow);
+  const res = await fetch(`${url}/rest/v1/survey_responses?on_conflict=id`, {
+    method: 'POST',
+    headers: {
+      ...getSupabaseHeaders(key),
+      'Prefer': 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify(rows)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase upsert failed (${res.status}): ${errText}`);
+  }
+  return true;
+}
+
+async function fetchSurveysFromSupabase() {
+  const { url, key, enabled } = getSupabaseConfig();
+  if (!enabled) return null;
+
+  const res = await fetch(`${url}/rest/v1/survey_responses?select=payload&order=submitted_at.desc&limit=500`, {
+    method: 'GET',
+    headers: getSupabaseHeaders(key)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase select failed (${res.status}): ${errText}`);
+  }
+
+  const rows = await res.json();
+  const dbMap = new Map();
+  if (Array.isArray(rows)) {
+    rows.forEach(r => {
+      const item = sanitizeSurveyItem(r.payload);
+      if (item) dbMap.set(item.id, item);
+    });
+  }
+
+  // 初回稼働時など、シード回答が未投入なら自動登録してDBを初期化
+  const missingSeeds = SEED_SURVEYS.filter(seed => !dbMap.has(seed.id));
+  if (missingSeeds.length > 0) {
+    try {
+      await upsertSurveysToSupabase(missingSeeds);
+      missingSeeds.forEach(seed => dbMap.set(seed.id, seed));
+    } catch (seedErr) {
+      console.warn('[SUPABASE_SEED_WARNING]', seedErr.message);
+    }
+  }
+
+  return Array.from(dbMap.values()).sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+}
+
+function upsertMemoryFallback(items) {
+  items.map(sanitizeSurveyItem).filter(Boolean).forEach(item => {
+    const idx = memoryFallbackStore.findIndex(s => s.id === item.id);
+    if (idx !== -1) {
+      memoryFallbackStore[idx] = { ...memoryFallbackStore[idx], ...item };
+    } else {
+      memoryFallbackStore.unshift(item);
+    }
+  });
+  if (memoryFallbackStore.length > 500) {
+    memoryFallbackStore = memoryFallbackStore.slice(0, 500);
+  }
+}
 
 export default async function handler(req, res) {
   // CORSヘッダー設定
@@ -237,24 +360,55 @@ export default async function handler(req, res) {
     'Access-Control-Allow-Headers',
     'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
   );
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
 
-  // OPTIONSプリフライトリクエストの即時返却
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
   }
 
+  const supaConfig = getSupabaseConfig();
+
   // ==========================================
   // GET: 管理者画面向け 全回答データ・設定の取得
   // ==========================================
   if (req.method === 'GET') {
+    if (supaConfig.enabled) {
+      try {
+        const dbResponses = await fetchSurveysFromSupabase();
+        return res.status(200).json({
+          status: 'ok',
+          service: 'KidsRide Survey Receiver API',
+          storage: 'supabase',
+          timestamp: new Date().toISOString(),
+          count: dbResponses.length,
+          hasWebhook: !!configuredWebhookUrl,
+          responses: dbResponses
+        });
+      } catch (dbErr) {
+        console.error('[SUPABASE_GET_ERROR]', dbErr.message);
+        // テーブル未作成等でもサイトを落とさずフォールバック返却
+        return res.status(200).json({
+          status: 'ok',
+          service: 'KidsRide Survey Receiver API',
+          storage: 'memory_fallback',
+          dbWarning: dbErr.message,
+          timestamp: new Date().toISOString(),
+          count: memoryFallbackStore.length,
+          hasWebhook: !!configuredWebhookUrl,
+          responses: memoryFallbackStore
+        });
+      }
+    }
+
     return res.status(200).json({
       status: 'ok',
       service: 'KidsRide Survey Receiver API',
+      storage: 'memory_fallback',
       timestamp: new Date().toISOString(),
-      count: surveyStore.length,
+      count: memoryFallbackStore.length,
       hasWebhook: !!configuredWebhookUrl,
-      responses: surveyStore
+      responses: memoryFallbackStore
     });
   }
 
@@ -263,7 +417,7 @@ export default async function handler(req, res) {
   }
 
   // ==========================================
-  // POST: アンケート回答の受信・保管・転送
+  // POST: アンケート回答の受信・永続化・転送
   // ==========================================
   try {
     const data = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
@@ -272,7 +426,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid data' });
     }
 
-    // Webhook URLの設定アクション
+    // (1) Webhook URLの設定アクション
     if (data.action === 'set_webhook') {
       if (data.webhookUrl && data.webhookUrl.startsWith('http')) {
         configuredWebhookUrl = data.webhookUrl;
@@ -281,107 +435,144 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid webhook URL' });
     }
 
+    // (2) 端末間一括同期アクション（メール通知を発火させずSupabaseへ安全にマージ保存）
+    if (data.action === 'sync_batch' && Array.isArray(data.responses)) {
+      const sanitizedList = data.responses.map(sanitizeSurveyItem).filter(Boolean);
+      upsertMemoryFallback(sanitizedList);
+
+      let storageMode = 'memory_fallback';
+      let syncedResponses = memoryFallbackStore;
+
+      if (supaConfig.enabled) {
+        try {
+          await upsertSurveysToSupabase(sanitizedList);
+          syncedResponses = await fetchSurveysFromSupabase();
+          storageMode = 'supabase';
+        } catch (dbErr) {
+          console.error('[SUPABASE_SYNC_BATCH_ERROR]', dbErr.message);
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        storage: storageMode,
+        syncedCount: sanitizedList.length,
+        count: syncedResponses.length,
+        responses: syncedResponses
+      });
+    }
+
     if (!data.id) {
       return res.status(400).json({ error: 'Missing survey id' });
     }
 
-    // 1. サーバー内ストレージに保存（重複排除）
-    const existingIdx = surveyStore.findIndex(s => s.id === data.id);
-    if (existingIdx !== -1) {
-      surveyStore[existingIdx] = data;
-    } else {
-      surveyStore.unshift(data);
-    }
-    if (surveyStore.length > 500) {
-      surveyStore = surveyStore.slice(0, 500);
+    const cleanItem = sanitizeSurveyItem(data);
+    if (!cleanItem) {
+      return res.status(400).json({ error: 'Filtered invalid survey data' });
     }
 
-    // 2. Vercelの実行ログに構造化JSONとして永続記録（VercelダッシュボードのLogsで全件閲覧・抽出可能）
+    // 1. Supabaseへ永続保存（＋インメモリへも反映）
+    upsertMemoryFallback([cleanItem]);
+    let storageMode = 'memory_fallback';
+
+    if (supaConfig.enabled) {
+      try {
+        await upsertSurveysToSupabase([cleanItem]);
+        storageMode = 'supabase';
+      } catch (dbErr) {
+        console.error('[SUPABASE_POST_ERROR]', dbErr.message);
+      }
+    }
+
+    // 2. Vercelの実行ログに構造化JSONとして記録
     console.log('[KIDSRIDE_SURVEY_SUBMISSION]', JSON.stringify({
-      id: data.id,
-      submittedAt: data.submittedAt || new Date().toISOString(),
-      childAges: data.childAges,
-      area: data.area || data.livingArea || '',
-      kindergarten: data.kindergarten,
-      transportMethods: data.transportMethods,
-      barrierToFirstChoice: data.barrierToFirstChoice,
-      barrierDetail: data.barrierDetail,
-      troubleFrequency: data.troubleFrequency,
-      troubleSituations: data.troubleSituations,
-      copingMethods: data.copingMethods,
-      mutualAidAcceptance: data.mutualAidAcceptance,
-      nobinobiStay: data.nobinobiStay,
-      safeTransportMethods: data.safeTransportMethods,
-      supporterInterest: data.supporterInterest,
-      comments: data.comments,
-      email: data.email,
+      storage: storageMode,
+      id: cleanItem.id,
+      submittedAt: cleanItem.submittedAt || new Date().toISOString(),
+      childAges: cleanItem.childAges,
+      area: cleanItem.area || cleanItem.livingArea || '',
+      kindergarten: cleanItem.kindergarten,
+      transportMethods: cleanItem.transportMethods,
+      barrierToFirstChoice: cleanItem.barrierToFirstChoice,
+      barrierDetail: cleanItem.barrierDetail,
+      troubleFrequency: cleanItem.troubleFrequency,
+      troubleSituations: cleanItem.troubleSituations,
+      copingMethods: cleanItem.copingMethods,
+      mutualAidAcceptance: cleanItem.mutualAidAcceptance,
+      nobinobiStay: cleanItem.nobinobiStay,
+      safeTransportMethods: cleanItem.safeTransportMethods,
+      supporterInterest: cleanItem.supporterInterest,
+      comments: cleanItem.comments,
+      email: cleanItem.email,
       userAgent: req.headers['user-agent'] || '',
-      ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || ''
+      ip: req.headers['x-forwarded-for'] || req.socket?.remoteAddress || ''
     }, null, 2));
 
-    // 3. 代表メール（tanabata@kidsride.jp）へFormSubmit経由で即時メール自動通知
-    const emailPayload = {
-      _subject: `【KidsRideアンケート回答】${(data.childAges || []).join('・')}の保護者様より新しい回答が届きました (${data.id})`,
-      _template: 'table',
-      '回答ID': data.id,
-      '回答日時': data.submittedAt || new Date().toLocaleString('ja-JP'),
-      'Q1_お子様の年齢': Array.isArray(data.childAges) ? data.childAges.join('、') : (data.childAges || ''),
-      'Q1-2_お住まいの地域': data.area || data.livingArea || '（未選択・市内全域）',
-      'Q1-2_通園施設名': data.kindergarten || '（未選択）',
-      'Q2_普段の送迎手段': Array.isArray(data.transportMethods) ? data.transportMethods.join('、') : (data.transportMethods || ''),
-      'Q3_第一希望園の断念経験': data.barrierToFirstChoice || '',
-      'Q3付問_断念理由詳細': data.barrierDetail || '（未記入）',
-      'Q4_送迎の困りごと頻度': data.troubleFrequency || '',
-      'Q5_困るシチュエーション': Array.isArray(data.troubleSituations) ? data.troubleSituations.join('、') : (data.troubleSituations || ''),
-      'Q6_過去の対処法': Array.isArray(data.copingMethods) ? data.copingMethods.join('、') : (data.copingMethods || ''),
-      'Q7_助け合いサービス利用意向': data.mutualAidAcceptance || '',
-      'Q8_のびのびひろば送迎意向': data.nobinobiStay || '',
-      'Q9_安心できる送迎手段': Array.isArray(data.safeTransportMethods) ? data.safeTransportMethods.join('、') : (data.safeTransportMethods || ''),
-      'Q10_サポーター協力意向': data.supporterInterest || '',
-      'Q11_自由記述・ご意見': data.comments || '（なし）',
-      'Q12_モニター希望メールアドレス': data.email || '（未登録）'
-    };
+    // 3. 代表メール（tanabata@kidsride.jp）へFormSubmit経由で即時メール自動通知（新規回答のみ）
+    if (!data.skipNotification) {
+      const emailPayload = {
+        _subject: `【KidsRideアンケート回答】${(cleanItem.childAges || []).join('・')}の保護者様より新しい回答が届きました (${cleanItem.id})`,
+        _template: 'table',
+        '回答ID': cleanItem.id,
+        '回答日時': cleanItem.submittedAt || new Date().toLocaleString('ja-JP'),
+        'Q1_お子様の年齢': Array.isArray(cleanItem.childAges) ? cleanItem.childAges.join('、') : (cleanItem.childAges || ''),
+        'Q1-2_お住まいの地域': cleanItem.area || cleanItem.livingArea || '（未選択・市内全域）',
+        'Q1-2_通園施設名': cleanItem.kindergarten || '（未選択）',
+        'Q2_普段の送迎手段': Array.isArray(cleanItem.transportMethods) ? cleanItem.transportMethods.join('、') : (cleanItem.transportMethods || ''),
+        'Q3_第一希望園の断念経験': cleanItem.barrierToFirstChoice || '',
+        'Q3付問_断念理由詳細': cleanItem.barrierDetail || '（未記入）',
+        'Q4_送迎の困りごと頻度': cleanItem.troubleFrequency || '',
+        'Q5_困るシチュエーション': Array.isArray(cleanItem.troubleSituations) ? cleanItem.troubleSituations.join('、') : (cleanItem.troubleSituations || ''),
+        'Q6_過去の対処法': Array.isArray(cleanItem.copingMethods) ? cleanItem.copingMethods.join('、') : (cleanItem.copingMethods || ''),
+        'Q7_助け合いサービス利用意向': cleanItem.mutualAidAcceptance || '',
+        'Q8_のびのびひろば送迎意向': cleanItem.nobinobiStay || '',
+        'Q9_安心できる送迎手段': Array.isArray(cleanItem.safeTransportMethods) ? cleanItem.safeTransportMethods.join('、') : (cleanItem.safeTransportMethods || ''),
+        'Q10_サポーター協力意向': cleanItem.supporterInterest || '',
+        'Q11_自由記述・ご意見': cleanItem.comments || '（なし）',
+        'Q12_モニター希望メールアドレス': cleanItem.email || '（未登録）'
+      };
 
-    try {
-      // FormSubmit がタイムアウトや障害を起こしても処理全体が止まらないよう3秒でタイムアウト制御
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-      await fetch(`https://formsubmit.co/ajax/${FORMSUBMIT_TOKEN}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Origin': 'https://www.kidsride.jp',
-          'Referer': 'https://www.kidsride.jp/'
-        },
-        body: JSON.stringify(emailPayload),
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
-    } catch (mailErr) {
-      console.warn('[MAIL_NOTIFICATION_WARNING] FormSubmit request failed/timed out:', mailErr.message);
-    }
-
-    // 4. 外部Webhook（Google Apps Script / スプレッドシート連携用URL等）への自動転送
-    const targetWebhook = data.customWebhookUrl || configuredWebhookUrl || process.env.SURVEY_WEBHOOK_URL;
-    if (targetWebhook) {
       try {
-        await fetch(targetWebhook, {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+        await fetch(`https://formsubmit.co/ajax/${FORMSUBMIT_TOKEN}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Origin': 'https://www.kidsride.jp',
+            'Referer': 'https://www.kidsride.jp/'
+          },
+          body: JSON.stringify(emailPayload),
+          signal: controller.signal
         });
-        console.log('[WEBHOOK_FORWARD_SUCCESS]', targetWebhook);
-      } catch (forwardErr) {
-        console.error('[FORWARD_ERROR]', forwardErr.message);
+        clearTimeout(timeoutId);
+      } catch (mailErr) {
+        console.warn('[MAIL_NOTIFICATION_WARNING] FormSubmit request failed/timed out:', mailErr.message);
+      }
+
+      // 4. 外部Webhook（Google Apps Script / スプレッドシート連携用URL等）への自動転送
+      const targetWebhook = data.customWebhookUrl || configuredWebhookUrl || process.env.SURVEY_WEBHOOK_URL;
+      if (targetWebhook) {
+        try {
+          await fetch(targetWebhook, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cleanItem)
+          });
+          console.log('[WEBHOOK_FORWARD_SUCCESS]', targetWebhook);
+        } catch (forwardErr) {
+          console.error('[FORWARD_ERROR]', forwardErr.message);
+        }
       }
     }
 
     return res.status(200).json({
       success: true,
-      id: data.id,
-      message: 'アンケート回答を受信・記録し、メール通知と連携先への送信を完了しました。'
+      storage: storageMode,
+      id: cleanItem.id,
+      message: 'アンケート回答をクラウドDBへ永続保存し、通知を完了しました。'
     });
   } catch (err) {
     console.error('[API_ERROR]', err);

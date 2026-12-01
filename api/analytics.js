@@ -1,7 +1,7 @@
-// Vercel Serverless Function: KidsRide アクセス解析・トラフィック記録API
+// Vercel Serverless Function: KidsRide アクセス解析・Supabase永続化API
 // エンドポイント: POST /api/analytics, GET /api/analytics
 
-// サーバーレスインスタンス内での直近アクセスログ保持（最大300件）
+// Supabase未設定時用のフォールバックメモリキャッシュ（最大300件）
 let recentLogs = [];
 
 const cityMap = {
@@ -16,8 +16,87 @@ const cityMap = {
   'Kichijoji': '東京都武蔵野市(吉祥寺)'
 };
 
+function getSupabaseConfig() {
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+  return { url, key, enabled: Boolean(url && key) };
+}
+
+function getSupabaseHeaders(key) {
+  return {
+    'apikey': key,
+    'Authorization': `Bearer ${key}`,
+    'Content-Type': 'application/json'
+  };
+}
+
+function detectDevice(ua) {
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone (iOS)';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Macintosh|Windows|Linux/i.test(ua)) return 'PC (Mac/Win)';
+  return 'その他';
+}
+
+async function fetchAnalyticsFromSupabase() {
+  const { url, key, enabled } = getSupabaseConfig();
+  if (!enabled) return null;
+
+  const res = await fetch(`${url}/rest/v1/analytics_events?select=id,timestamp,path,source,referrer,device,city,visitor_id,payload&order=created_at.desc&limit=300`, {
+    method: 'GET',
+    headers: getSupabaseHeaders(key)
+  });
+
+  if (!res.ok) {
+    throw new Error(`Supabase analytics select failed (${res.status})`);
+  }
+
+  const rows = await res.json();
+  if (!Array.isArray(rows)) return [];
+  return rows.map(r => ({
+    id: r.id,
+    timestamp: r.timestamp,
+    path: r.path || '/',
+    source: r.source || 'direct',
+    referrer: r.referrer || 'direct',
+    device: r.device || 'その他',
+    city: r.city || '東京都三鷹市',
+    visitorId: r.visitor_id || '',
+    userAgent: r.payload?.userAgent || ''
+  }));
+}
+
+async function insertAnalyticsToSupabase(logEntry) {
+  const { url, key, enabled } = getSupabaseConfig();
+  if (!enabled) return false;
+
+  const row = {
+    id: logEntry.id,
+    timestamp: logEntry.timestamp,
+    path: logEntry.path,
+    source: logEntry.source,
+    referrer: logEntry.referrer,
+    device: logEntry.device,
+    city: logEntry.city,
+    visitor_id: logEntry.visitorId,
+    payload: logEntry
+  };
+
+  const res = await fetch(`${url}/rest/v1/analytics_events?on_conflict=id`, {
+    method: 'POST',
+    headers: {
+      ...getSupabaseHeaders(key),
+      'Prefer': 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify(row)
+  });
+
+  if (!res.ok) {
+    throw new Error(`Supabase analytics insert failed (${res.status})`);
+  }
+  return true;
+}
+
 export default async function handler(req, res) {
-  // CORSヘッダー設定
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
@@ -25,19 +104,32 @@ export default async function handler(req, res) {
     'Access-Control-Allow-Headers',
     'Content-Type, X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length'
   );
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
+  const supaConfig = getSupabaseConfig();
+
   // ==========================================
   // GET: 直近のアクセス解析データを取得
   // ==========================================
   if (req.method === 'GET') {
-// cityMap is declared at top level
+    let logs = recentLogs;
+    let storageMode = 'memory_fallback';
 
-    const totalPV = recentLogs.length;
-    const uids = new Set(recentLogs.map(l => l.visitorId || l.ip));
+    if (supaConfig.enabled) {
+      try {
+        logs = await fetchAnalyticsFromSupabase();
+        storageMode = 'supabase';
+      } catch (dbErr) {
+        console.warn('[ANALYTICS_SUPABASE_GET_WARNING]', dbErr.message);
+      }
+    }
+
+    const totalPV = logs.length;
+    const uids = new Set(logs.map(l => l.visitorId || l.ip));
     const totalUU = uids.size;
 
     const pageCounts = {};
@@ -45,29 +137,23 @@ export default async function handler(req, res) {
     const referrerCounts = { 'LINEアプリ経由': 0, 'QRコード/直接アクセス': 0, 'Web検索/その他': 0 };
     const regionCounts = {};
 
-    recentLogs.forEach(l => {
-      // 1. ページ別PV
+    logs.forEach(l => {
       const p = l.path || '/';
       pageCounts[p] = (pageCounts[p] || 0) + 1;
 
-      // 2. デバイス種別
-      const ua = l.userAgent || '';
-      if (/iPhone|iPad|iPod/i.test(ua)) deviceCounts['iPhone (iOS)']++;
-      else if (/Android/i.test(ua)) deviceCounts['Android']++;
-      else if (/Macintosh|Windows|Linux/i.test(ua)) deviceCounts['PC (Mac/Win)']++;
-      else deviceCounts['その他']++;
+      const dev = l.device || detectDevice(l.userAgent || '');
+      deviceCounts[dev] = (deviceCounts[dev] || 0) + 1;
 
-      // 3. 流入経路
       const ref = l.referrer || '';
-      if (l.source === 'line' || /Line/i.test(ua) || ref.includes('line.me') || ref.includes('naver')) {
+      const ua = l.userAgent || '';
+      if ((l.source || '').includes('LINE') || l.source === 'line' || /Line/i.test(ua) || ref.includes('line.me') || ref.includes('naver')) {
         referrerCounts['LINEアプリ経由']++;
-      } else if (l.source === 'qr' || !ref || ref === 'direct' || ref.includes('kidsride.jp')) {
+      } else if ((l.source || '').includes('QR') || l.source === 'qr' || !ref || ref === 'direct' || ref.includes('kidsride.jp')) {
         referrerCounts['QRコード/直接アクセス']++;
       } else {
         referrerCounts['Web検索/その他']++;
       }
 
-      // 4. 地域（Vercelヘッダーの都市名または東京都）
       const city = l.city || '東京都';
       const displayCity = cityMap[city] || city;
       regionCounts[displayCity] = (regionCounts[displayCity] || 0) + 1;
@@ -75,13 +161,14 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       status: 'ok',
+      storage: storageMode,
       totalPV,
       totalUU,
       pageCounts,
       deviceCounts,
       referrerCounts,
       regionCounts,
-      recentLogs: recentLogs.slice(0, 50)
+      recentLogs: logs.slice(0, 100)
     });
   }
 
@@ -92,10 +179,8 @@ export default async function handler(req, res) {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
 
-      // Vercel標準のエッジジオロケーションヘッダーから都市・地域・国を取得
       const rawCity = req.headers['x-vercel-ip-city'];
       const decodedVercelCity = rawCity ? decodeURIComponent(rawCity) : '';
-      // クライアント側で特定された詳細エリア（町名・拠点名・アンケート回答エリア）があれば最優先
       const city = (body.city && body.city.includes('三鷹市'))
         ? body.city
         : (decodedVercelCity ? (cityMap[decodedVercelCity] || decodedVercelCity) : (body.city || '東京都三鷹市'));
@@ -107,17 +192,18 @@ export default async function handler(req, res) {
       const ua = req.headers['user-agent'] || body.userAgent || '';
 
       const logEntry = {
-        id: 'ACC-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1000),
+        id: body.id || ('ACC-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1000)),
         timestamp: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
         path: body.path || '/',
         referrer: body.referrer || 'direct',
         source: body.source || (body.referrer && body.referrer.includes('line') ? 'line' : 'direct'),
+        device: body.device || detectDevice(ua),
         city: city,
         region: region,
         country: country,
         userAgent: ua,
         visitorId: body.visitorId || ip,
-        ip: ip.replace(/\.\d+$/, '.***') // プライバシー配慮の末尾マスク化
+        ip: ip.replace(/\.\d+$/, '.***')
       };
 
       recentLogs.unshift(logEntry);
@@ -125,9 +211,19 @@ export default async function handler(req, res) {
         recentLogs = recentLogs.slice(0, 300);
       }
 
-      console.log('[KIDSRIDE_PAGE_VIEW]', JSON.stringify(logEntry));
+      let storageMode = 'memory_fallback';
+      if (supaConfig.enabled) {
+        try {
+          await insertAnalyticsToSupabase(logEntry);
+          storageMode = 'supabase';
+        } catch (dbErr) {
+          console.warn('[ANALYTICS_SUPABASE_POST_WARNING]', dbErr.message);
+        }
+      }
 
-      return res.status(200).json({ status: 'ok', entry: logEntry });
+      console.log('[KIDSRIDE_PAGE_VIEW]', JSON.stringify({ storage: storageMode, ...logEntry }));
+
+      return res.status(200).json({ status: 'ok', storage: storageMode, entry: logEntry });
     } catch (err) {
       console.error('[ANALYTICS_ERROR]', err);
       return res.status(500).json({ error: err.message });

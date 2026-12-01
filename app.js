@@ -47,16 +47,14 @@
 
         localStorage.setItem('kidsride_survey_responses', JSON.stringify(deduped));
 
-        // サーバーへの確実なバックグラウンド自動同期
-        deduped.forEach(survey => {
-          if (survey && survey.id) {
-            fetch('/api/survey', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(survey)
-            }).catch(() => {});
-          }
-        });
+        // クラウドDB（Supabase）への安全な一括バックグラウンド同期（メール重複通知なし）
+        if (deduped.length > 0 && window.location.protocol.startsWith('http')) {
+          fetch('/api/survey', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'sync_batch', responses: deduped })
+          }).catch(() => {});
+        }
       }
     } catch (err) {
       console.warn('Survey reliability engine error:', err);
@@ -5738,9 +5736,14 @@ function AdminView() {
                 <i class="ph-fill ph-chart-pie-slice" style="color:#0284c7; font-size:1.15rem;"></i> 通園・送迎アンケート実態調査 集計ダッシュボード
               </h3>
             </div>
-            <span style="color:#16a34a; background:#dcfce7; padding:1px 7px; border-radius:10px; font-weight:700; display:inline-flex; align-items:center; gap:4px; font-size:0.68rem;">
-              <span style="width:5px; height:5px; border-radius:50%; background:#16a34a; display:inline-block;"></span> 自動同期中 (30秒)
-            </span>
+            ${state.surveyStorageMode === 'supabase'
+              ? `<span style="color:#047857; background:#d1fae5; border:1px solid #6ee7b7; padding:1px 8px; border-radius:10px; font-weight:700; display:inline-flex; align-items:center; gap:4px; font-size:0.68rem;">
+                   <span style="width:6px; height:6px; border-radius:50%; background:#059669; display:inline-block;"></span> Supabase DB同期中 (PC/Mobile完全一致)
+                 </span>`
+              : `<span style="color:#16a34a; background:#dcfce7; padding:1px 7px; border-radius:10px; font-weight:700; display:inline-flex; align-items:center; gap:4px; font-size:0.68rem;">
+                   <span style="width:5px; height:5px; border-radius:50%; background:#16a34a; display:inline-block;"></span> 自動同期中 (30秒)
+                 </span>`
+            }
           </div>
           
           <!-- 操作ボタングループ（小さく横並び・余計なスペースを全撤廃） -->
@@ -8988,11 +8991,47 @@ window.clearTestAnalyticsLogs = function() {
 // ==========================================
 window.syncServerSurveyResponses = async function(showFeedback = false) {
   try {
-    const res = await fetch('/api/survey');
+    const res = await fetch('/api/survey', { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
+      if (data && data.storage) {
+        state.surveyStorageMode = data.storage;
+      }
+
+      const serverResponses = (data && Array.isArray(data.responses)) ? data.responses : [];
+      const serverIds = new Set(serverResponses.map(r => r.id));
+
+      // ローカル端末（Mac等）にだけ存在する未アップロード回答を検出
+      const localList = (state.surveyResponses || []).filter(r => r && r.id && (!r.email || !r.email.includes('example.com')));
+      const localOnly = localList.filter(r => !serverIds.has(r.id));
+
+      let mergedServerResponses = serverResponses;
+
+      // 未アップロード回答がある場合は、メール通知なしでクラウドDB(Supabase)へ即時双方向同期
+      if (localOnly.length > 0) {
+        try {
+          const pushRes = await fetch('/api/survey', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'sync_batch', responses: localOnly })
+          });
+          if (pushRes.ok) {
+            const pushData = await pushRes.json();
+            if (pushData && Array.isArray(pushData.responses)) {
+              mergedServerResponses = pushData.responses;
+            }
+            if (pushData && pushData.storage) {
+              state.surveyStorageMode = pushData.storage;
+            }
+          }
+        } catch (pushErr) {
+          console.warn('Local-to-cloud batch sync warning:', pushErr);
+        }
+      }
+
       const map = new Map();
       const sanitizeAndSet = (r) => {
+        if (!r || !r.id) return;
         if (!r.email || !r.email.includes('example.com')) {
           if (r.email && r.email.includes('kidsride-monitor.jp')) {
             r.email = '';
@@ -9006,14 +9045,30 @@ window.syncServerSurveyResponses = async function(showFeedback = false) {
         }
       };
       INITIAL_SURVEY_RESPONSES.forEach(sanitizeAndSet);
-      (state.surveyResponses || []).forEach(sanitizeAndSet);
-      if (data && Array.isArray(data.responses)) {
-        data.responses.forEach(sanitizeAndSet);
-      }
+      localList.forEach(sanitizeAndSet);
+      mergedServerResponses.forEach(sanitizeAndSet);
+
       state.surveyResponses = Array.from(map.values()).sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
       localStorage.setItem('kidsride_survey_responses', JSON.stringify(state.surveyResponses));
+
+      // アクセス解析ログもバックグラウンドでクラウドDBと同期
+      fetch('/api/analytics', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(aData => {
+        if (aData && Array.isArray(aData.recentLogs) && aData.recentLogs.length > 0) {
+          const storedLogs = JSON.parse(localStorage.getItem('kidsride_analytics_events') || '[]');
+          const logMap = new Map();
+          storedLogs.forEach(l => { if (l && l.id) logMap.set(l.id, l); });
+          aData.recentLogs.forEach(l => { if (l && l.id) logMap.set(l.id, l); });
+          const mergedLogs = Array.from(logMap.values())
+            .filter(l => l.path !== '#admin' && !String(l.path || '').includes('admin'))
+            .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+            .slice(0, 300);
+          localStorage.setItem('kidsride_analytics_events', JSON.stringify(mergedLogs));
+        }
+      }).catch(() => {});
+
       if (showFeedback) {
-        window.showCustomAlert('同期完了', `サーバーから最新の回答データ（計 ${state.surveyResponses.length} 件）を取得・反映しました。`);
+        const dbLabel = state.surveyStorageMode === 'supabase' ? 'SupabaseクラウドDB' : 'サーバー';
+        window.showCustomAlert('同期完了', `${dbLabel}から最新の回答データ（計 ${state.surveyResponses.length} 件）を完全同期しました。`);
       }
       render();
       return;
