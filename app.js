@@ -4208,10 +4208,15 @@ window.submitSurveyForm = function(event) {
   const comments = (document.getElementById('q11_comments') || {}).value || '';
   const email = (document.getElementById('q12_email') || {}).value || '';
 
+  // 1.5 流入元・拡散経路（QRパラメータ等）の確実な取得
+  const refInfo = window.captureReferralContext ? window.captureReferralContext() : { code: '', source: '' };
+
   // 2. 回答オブジェクト作成
   const newResponse = {
     id: 'SURVEY-' + Date.now().toString().slice(-6),
     submittedAt: new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+    referralCode: refInfo.code || '',
+    referralSource: refInfo.source || 'QR / 直接アクセス',
     childAges: childAges,
     area: livingArea || window.detectSurveyArea({ kindergarten, comments, barrierDetail }),
     livingArea: livingArea,
@@ -4367,7 +4372,10 @@ window.showSurveyDetailModal = function(id) {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
           <div>
             <h3 style="margin:0; font-size:1.1rem; color:#0f172a; font-weight:800;">アンケート回答詳細 (${r.id})</h3>
-            <span style="font-size:0.75rem; color:#64748b;">回答日時: ${r.submittedAt}</span>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
+              <span style="font-size:0.75rem; color:#64748b;">回答日時: ${r.submittedAt}</span>
+              ${window.getReferralBadge ? window.getReferralBadge(r) : ''}
+            </div>
           </div>
           <button onclick="document.getElementById('survey-detail-modal').remove()" style="border:none; background:none; font-size:1.4rem; cursor:pointer; color:#94a3b8;">&times;</button>
         </div>
@@ -6191,11 +6199,32 @@ function AdminView() {
             </div>
           </div>
 
+          <!-- 拡散元・QRコード別 回答実績サマリーバー -->
+          ${(() => {
+            const cConbini = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('子育てコンビニ')).length;
+            const cShakyo = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('社協')).length;
+            const cSakura = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('さくら')).length;
+            const cCenter = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('協働センター')).length;
+            const cLine = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('LINE')).length;
+            const cOther = Math.max(0, totalCount - (cConbini + cShakyo + cSakura + cCenter + cLine));
+            return `
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:0.72rem;">
+                <span style="font-weight:800; color:#334155;"><i class="ph-fill ph-qr-code" style="color:#0284c7;"></i> 拡散元・QR別回答数:</span>
+                <span style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:2px 8px; border-radius:999px; font-weight:700;">🏪 子育てコンビニ: ${cConbini}件</span>
+                <span style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:2px 8px; border-radius:999px; font-weight:700;">🤝 三鷹市社協: ${cShakyo}件</span>
+                <span style="background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; padding:2px 8px; border-radius:999px; font-weight:700;">🌸 さくら保育園: ${cSakura}件</span>
+                <span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 8px; border-radius:999px; font-weight:700;">📄 協働センター: ${cCenter}件</span>
+                <span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 8px; border-radius:999px; font-weight:700;">🟢 LINE/のぞみ園: ${cLine}件</span>
+                ${cOther > 0 ? `<span style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:2px 8px; border-radius:999px; font-weight:700;">🔗 直接/その他: ${cOther}件</span>` : ''}
+              </div>
+            `;
+          })()}
+
           <div style="overflow-x:auto;">
             <table style="width:100%; border-collapse:collapse; font-size:0.76rem; text-align:left;">
               <thead>
                 <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; color:#475569;">
-                  <th style="padding:12px 10px; white-space:nowrap;">回答ID / 日時</th>
+                  <th style="padding:12px 10px; white-space:nowrap;">回答ID / 日時 / 拡散元</th>
                   <th style="padding:12px 10px; white-space:nowrap; background:#f0f9ff; color:#0369a1;">地域 / 通園先</th>
                   <th style="padding:12px 10px; white-space:nowrap;">お子様年齢</th>
                   <th style="padding:12px 10px; white-space:nowrap;">主な手段</th>
@@ -6220,7 +6249,8 @@ function AdminView() {
                     <tr style="border-bottom:1px solid #f1f5f9; ${idx % 2 === 1 ? 'background:#fafafa;' : ''} transition:background 0.15s ease;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='${idx % 2 === 1 ? '#fafafa' : '#fff'}'">
                       <td style="padding:10px 10px; white-space:nowrap;">
                         <strong style="color:#0284c7; display:block;">${r.id}</strong>
-                        <span style="font-size:0.7rem; color:#64748b;">${r.submittedAt}</span>
+                        <span style="font-size:0.7rem; color:#64748b; display:block; margin-bottom:3px;">${r.submittedAt}</span>
+                        ${window.getReferralBadge ? window.getReferralBadge(r) : ''}
                       </td>
                       <td style="padding:10px 10px;">
                         <div style="display:flex; flex-direction:column; gap:3px;">
@@ -8121,6 +8151,7 @@ window.exportSurveyCSV = function() {
   const headers = [
     '回答ID',
     '回答日時',
+    '流入元・拡散経路',
     '居住・通園エリア',
     '通園先・施設名(保育園/幼稚園)',
     'お子様の年齢(学年)',
@@ -8141,6 +8172,7 @@ window.exportSurveyCSV = function() {
   const rows = responses.map(r => [
     `"${r.id}"`,
     `"${r.submittedAt}"`,
+    `"${(window.getReferralLabel ? window.getReferralLabel(r) : (r.referralSource || '')).replace(/"/g, '""')}"`,
     `"${(r.area || r.livingArea || (window.detectSurveyArea ? window.detectSurveyArea(r) : '')).replace(/"/g, '""')}"`,
     `"${(r.kindergarten || '').replace(/"/g, '""')}"`,
     `"${(r.childAges || []).join('、')}"`,
@@ -8197,17 +8229,17 @@ window.copySurveyTsvForSheets = function() {
     return;
   }
   const headers = [
-    "回答ID", "回答日時", "居住・通園エリア", "通園施設", "モニター希望メール", "お子様年齢", "送迎手段", "断念経験", "断念理由詳細",
+    "回答ID", "回答日時", "流入元・拡散経路", "居住・通園エリア", "通園施設", "モニター希望メール", "お子様年齢", "送迎手段", "断念経験", "断念理由詳細",
     "困る頻度", "困る状況", "対処法", "助け合い利用意向", "のびのび意向", "安心送迎手段", "サポーター関心", "自由記述"
   ];
   const rows = responses.map(r => [
     r.id || '',
     r.submittedAt || '',
+    window.getReferralLabel ? window.getReferralLabel(r) : (r.referralSource || ''),
     r.area || r.livingArea || (window.detectSurveyArea ? window.detectSurveyArea(r) : ''),
     r.kindergarten || '',
     r.email || '',
     (r.childAges || []).join(', '),
-    r.kindergarten || '',
     (r.transportMethods || []).join(', '),
     r.barrierToFirstChoice || '',
     (r.barrierDetail || '').replace(/\t|\r|\n/g, ' '),
@@ -9096,6 +9128,127 @@ document.addEventListener('DOMContentLoaded', function() {
     window.syncServerSurveyResponses(false);
   }
 });
+
+// ============================================================================
+// 流入元・拡散経路（QRパラメータ等）の確実な記録とバッジ描画
+// ============================================================================
+window.captureReferralContext = function() {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    let hashParams = new URLSearchParams();
+    if (window.location.hash.includes('?')) {
+      hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+    }
+    const getP = (k) => (searchParams.get(k) || hashParams.get(k) || '').trim();
+    const rawSrc = (getP('src') || getP('utm_source') || getP('source')).toLowerCase();
+    const rawLoc = (getP('loc') || getP('spot') || getP('hub') || getP('facility')).toLowerCase();
+    const rawArea = getP('area') || getP('region');
+    const ua = navigator.userAgent || '';
+    const ref = document.referrer || '';
+
+    let code = '';
+    let source = '';
+
+    if (rawSrc === 'conbini' || rawSrc === 'kosodate_conbini' || rawLoc === 'conbini') {
+      code = 'conbini';
+      source = '子育てコンビニQR';
+    } else if (rawSrc === 'shakyo' || rawSrc === 'mitaka_shakyo' || rawLoc === 'shakyo') {
+      code = 'shakyo';
+      source = '三鷹市社協QR';
+    } else if (rawSrc === 'sakura' || rawSrc === 'sakura_hoikuen' || rawLoc === 'sakura') {
+      code = 'sakura';
+      source = 'さくら保育園QR';
+    } else if (rawSrc === 'center_flyer' || rawSrc === 'kyodo' || rawLoc === 'center') {
+      code = 'center';
+      source = '市民協働センターQR';
+    } else if (rawSrc === 'meishi' || rawSrc === 'card') {
+      code = 'meishi';
+      source = '名刺カードQR';
+    } else if (rawSrc === 'nozomi' || rawSrc === 'line_mom') {
+      code = 'nozomi';
+      source = 'LINE共有 (のぞみ園)';
+    } else if (rawLoc) {
+      const hubNames = { sukusuku: 'すくすくひろば', nishiki: 'にしきひろば', mizuki: 'みずきひろば' };
+      code = rawLoc;
+      source = `拠点QR (${hubNames[rawLoc] || rawLoc})`;
+    } else if (rawArea) {
+      code = rawArea;
+      source = `地域チラシQR (${rawArea})`;
+    } else if (rawSrc) {
+      code = rawSrc;
+      source = `配布QR (${rawSrc})`;
+    }
+
+    // URLに明示的なパラメータがある場合は最優先で保存・上書き
+    if (code && source) {
+      try {
+        sessionStorage.setItem('kidsride_referral_code', code);
+        sessionStorage.setItem('kidsride_referral_source', source);
+        localStorage.setItem('kidsride_referral_code', code);
+        localStorage.setItem('kidsride_referral_source', source);
+      } catch (e) {}
+      return { code, source };
+    }
+
+    // パラメータが無い場合は同セッション・直近の保存値を引き継ぐ
+    const savedCode = sessionStorage.getItem('kidsride_referral_code') || localStorage.getItem('kidsride_referral_code') || '';
+    const savedSource = sessionStorage.getItem('kidsride_referral_source') || localStorage.getItem('kidsride_referral_source') || '';
+    if (savedSource) {
+      return { code: savedCode, source: savedSource };
+    }
+
+    // それでも無い場合はブラウザ種別から推定
+    if (/Line/i.test(ua) || ref.includes('line.me')) {
+      return { code: 'line', source: 'LINE共有' };
+    }
+    return { code: 'direct', source: 'QR / 直接アクセス' };
+  } catch (e) {
+    return { code: '', source: 'QR / 直接アクセス' };
+  }
+};
+
+window.getReferralLabel = function(r) {
+  if (!r) return '直接 / Web';
+  if (r.referralSource) return r.referralSource;
+  if (r.source) return r.source;
+  const code = (r.referralCode || '').toLowerCase();
+  if (code === 'conbini') return '子育てコンビニQR';
+  if (code === 'shakyo') return '三鷹市社協QR';
+  if (code === 'sakura') return 'さくら保育園QR';
+  if (code === 'center' || code === 'center_flyer') return '市民協働センターQR';
+  if (code === 'meishi') return '名刺カードQR';
+  // 既存回答（パラメータ導入前）の判別
+  if ((r.kindergarten || '').includes('のぞみ') || (r.name || '').includes('のぞみ') || String(r.id || '').startsWith('SURVEY-20261125')) {
+    return 'LINE共有 (のぞみ園)';
+  }
+  return 'LINE共有 / 直接';
+};
+
+window.getReferralBadge = function(r) {
+  const label = window.getReferralLabel(r);
+  if (label.includes('子育てコンビニ')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🏪 ${label}</span>`;
+  }
+  if (label.includes('社協')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🤝 ${label}</span>`;
+  }
+  if (label.includes('さくら')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🌸 ${label}</span>`;
+  }
+  if (label.includes('協働センター')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">📄 ${label}</span>`;
+  }
+  if (label.includes('名刺')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🪪 ${label}</span>`;
+  }
+  if (label.includes('LINE') || label.includes('のぞみ')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🟢 ${label}</span>`;
+  }
+  return `<span style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; padding:1px 6px; border-radius:4px; font-weight:600; font-size:0.65rem;">🔗 ${label}</span>`;
+};
+
+window.captureReferralContext();
+window.addEventListener('hashchange', window.captureReferralContext);
 
 // 管理画面表示中のバックグラウンド定期自動同期（30秒間隔でリアルタイム新着回答を集約）
 let adminAutoSyncTimer = null;

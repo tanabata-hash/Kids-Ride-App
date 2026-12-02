@@ -517,9 +517,11 @@ export default async function handler(req, res) {
 
     // 3. 代表メール（tanabata@kidsride.jp）へFormSubmit経由で即時メール自動通知（新規回答のみ）
     if (!data.skipNotification) {
+      const refLabel = cleanItem.referralSource || (cleanItem.referralCode ? `QR(${cleanItem.referralCode})` : '直接 / Web');
       const emailPayload = {
-        _subject: `【KidsRideアンケート回答】${(cleanItem.childAges || []).join('・')}の保護者様より新しい回答が届きました (${cleanItem.id})`,
+        _subject: `【KidsRideアンケート回答 / ${refLabel}】${(cleanItem.childAges || []).join('・')}の保護者様より新しい回答が届きました (${cleanItem.id})`,
         _template: 'table',
+        '流入元・拡散経路': refLabel + (cleanItem.referralCode ? ` (code: ${cleanItem.referralCode})` : ''),
         '回答ID': cleanItem.id,
         '回答日時': cleanItem.submittedAt || new Date().toLocaleString('ja-JP'),
         'Q1_お子様の年齢': Array.isArray(cleanItem.childAges) ? cleanItem.childAges.join('、') : (cleanItem.childAges || ''),
