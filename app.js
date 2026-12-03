@@ -245,7 +245,7 @@ function getInitialRoute() {
   try {
     const hash = (window.location.hash || '').toLowerCase();
     const search = (window.location.search || '').toLowerCase();
-    if (hash === '#survey' || hash === '#/survey' || hash.startsWith('#survey') || search.includes('view=survey') || search.includes('mode=survey')) {
+    if (hash === '#survey' || hash === '#/survey' || hash.startsWith('#survey') || search.includes('view=survey') || search.includes('mode=survey') || /(?:^|[?&])s=/.test(search)) {
       return 'survey';
     }
     if (hash === '#admin' || hash === '#/admin' || hash.startsWith('#admin') || search.includes('view=admin') || search.includes('portal=admin')) {
@@ -5599,6 +5599,9 @@ function AdminView() {
                         if (s.includes('LINE') || s.includes('のぞみ')) {
                           return `<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-chat-circle-dots"></i> LINE (のぞみ園)</span>`;
                         }
+                        if (s.includes('子育てコンビニ通信') || s.includes('conbini_ad')) {
+                          return `<span style="background:#fff7ed; color:#c2410c; border:1px solid #fb923c; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-newspaper"></i> 子育てコンビニ通信(広告)</span>`;
+                        }
                         if (s.includes('子育てコンビニ') || s.includes('conbini')) {
                           return `<span style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.7rem; display:inline-flex; align-items:center; gap:3px;"><i class="ph-fill ph-storefront"></i> 子育てコンビニQR</span>`;
                         }
@@ -6210,15 +6213,17 @@ function AdminView() {
 
           <!-- 拡散元・QRコード別 回答実績サマリーバー -->
           ${(() => {
-            const cConbini = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('子育てコンビニ')).length;
+            const cConbiniAd = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('子育てコンビニ通信')).length;
+            const cConbini = responses.filter(r => { const lb = window.getReferralLabel ? window.getReferralLabel(r) : ''; return lb.includes('子育てコンビニ') && !lb.includes('通信'); }).length;
             const cShakyo = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('社協')).length;
             const cSakura = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('さくら')).length;
             const cCenter = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('協働センター')).length;
             const cLine = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('LINE')).length;
-            const cOther = Math.max(0, totalCount - (cConbini + cShakyo + cSakura + cCenter + cLine));
+            const cOther = Math.max(0, totalCount - (cConbiniAd + cConbini + cShakyo + cSakura + cCenter + cLine));
             return `
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:0.72rem;">
                 <span style="font-weight:800; color:#334155;"><i class="ph-fill ph-qr-code" style="color:#0284c7;"></i> 拡散元・QR別回答数:</span>
+                <span style="background:#fff7ed; color:#c2410c; border:1px solid #fb923c; padding:2px 8px; border-radius:999px; font-weight:700;">📰 通信広告: ${cConbiniAd}件</span>
                 <span style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:2px 8px; border-radius:999px; font-weight:700;">🏪 子育てコンビニ: ${cConbini}件</span>
                 <span style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:2px 8px; border-radius:999px; font-weight:700;">🤝 三鷹市社協: ${cShakyo}件</span>
                 <span style="background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; padding:2px 8px; border-radius:999px; font-weight:700;">🌸 さくら保育園: ${cSakura}件</span>
@@ -8627,9 +8632,10 @@ window.trackPageView = function() {
     const paramArea = getParam('area') || getParam('region');
     const paramLoc = getParam('loc') || getParam('spot') || getParam('hub') || getParam('facility');
     const paramSrc = getParam('src') || getParam('utm_source') || getParam('source');
+    const paramShort = getParam('s').toLowerCase();
 
     const isLine = /Line/i.test(ua) || ref.includes('line.me') || paramSrc === 'line' || window.location.search.includes('source=line');
-    const isQr = paramSrc === 'qr' || window.location.search.includes('source=qr') || !!paramLoc || !!paramArea || ref === 'direct' || !ref;
+    const isQr = paramSrc === 'qr' || window.location.search.includes('source=qr') || !!paramShort || !!paramLoc || !!paramArea || ref === 'direct' || !ref;
 
     // 拠点マップ（三鷹市内の主要子育てひろば・協働施設）
     const HUB_MAP = {
@@ -8685,6 +8691,9 @@ window.trackPageView = function() {
     if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
       paramIdentifiedArea = '三鷹駅・連雀エリア (下連雀・さくら保育園)';
       paramIdentifiedSource = '配布資料QR (さくら保育園様)';
+    } else if (paramShort === 'ca' || paramSrc === 'conbini_ad') {
+      paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ通信・広告枠)';
+      paramIdentifiedSource = '子育てコンビニ通信(広告)';
     } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini') {
       paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ連携)';
       paramIdentifiedSource = '配布資料QR (子育てコンビニ様)';
@@ -8753,6 +8762,8 @@ window.trackPageView = function() {
       finalSource = 'LINE共有 (のぞみ幼稚園保護者)';
     } else if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
       finalSource = '配布資料QR (さくら保育園様)';
+    } else if (paramShort === 'ca' || paramSrc === 'conbini_ad') {
+      finalSource = '子育てコンビニ通信(広告)';
     } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini' || paramLoc === 'conbini') {
       finalSource = '配布資料QR (子育てコンビニ様)';
     } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo' || paramLoc === 'shakyo') {
@@ -8843,6 +8854,7 @@ window.openTrackingUrlModal = function() {
   const hubs = [
     { name: '🌸 さくら保育園様 面談配布資料・ポスター用QR', code: 'src=sakura', area: '三鷹駅・連雀エリア (下連雀3・さくら保育園)' },
     { name: '🟢 のぞみ幼稚園 保護者LINE共有用', code: 'src=nozomi', area: '東部・井の頭 / 連雀エリア (のぞみ園)' },
+    { name: '📰 子育てコンビニ通信 広告枠専用（極小QR短縮URL）', code: 's=ca', area: '三鷹市全域 (子育てコンビニ通信・広告枠)' },
     { name: '🏪 NPO法人子育てコンビニ様 面談配布資料用QR', code: 'src=conbini', area: '三鷹市全域 (子育てコンビニ連携)' },
     { name: '🤝 三鷹市社会福祉協議会様 面談配布資料用QR', code: 'src=shakyo', area: '三鷹市全域 (社協・地域福祉連携)' },
     { name: '📄 三鷹市市民協働センター 配布資料用QR', code: 'src=center_flyer', area: '三鷹駅・連雀エリア (下連雀・協働施設)' },
@@ -9150,6 +9162,7 @@ window.captureReferralContext = function() {
     }
     const getP = (k) => (searchParams.get(k) || hashParams.get(k) || '').trim();
     const rawSrc = (getP('src') || getP('utm_source') || getP('source')).toLowerCase();
+    const rawShort = getP('s').toLowerCase();
     const rawLoc = (getP('loc') || getP('spot') || getP('hub') || getP('facility')).toLowerCase();
     const rawArea = getP('area') || getP('region');
     const ua = navigator.userAgent || '';
@@ -9158,7 +9171,10 @@ window.captureReferralContext = function() {
     let code = '';
     let source = '';
 
-    if (rawSrc === 'conbini' || rawSrc === 'kosodate_conbini' || rawLoc === 'conbini') {
+    if (rawShort === 'ca' || rawSrc === 'conbini_ad') {
+      code = 'conbini_ad';
+      source = '子育てコンビニ通信(広告)';
+    } else if (rawSrc === 'conbini' || rawSrc === 'kosodate_conbini' || rawLoc === 'conbini') {
       code = 'conbini';
       source = '子育てコンビニQR';
     } else if (rawSrc === 'shakyo' || rawSrc === 'mitaka_shakyo' || rawLoc === 'shakyo') {
@@ -9221,6 +9237,7 @@ window.getReferralLabel = function(r) {
   if (r.referralSource) return r.referralSource;
   if (r.source) return r.source;
   const code = (r.referralCode || '').toLowerCase();
+  if (code === 'conbini_ad' || code === 'ca') return '子育てコンビニ通信(広告)';
   if (code === 'conbini') return '子育てコンビニQR';
   if (code === 'shakyo') return '三鷹市社協QR';
   if (code === 'sakura') return 'さくら保育園QR';
@@ -9235,6 +9252,9 @@ window.getReferralLabel = function(r) {
 
 window.getReferralBadge = function(r) {
   const label = window.getReferralLabel(r);
+  if (label.includes('子育てコンビニ通信')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fff7ed; color:#c2410c; border:1px solid #fb923c; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">📰 ${label}</span>`;
+  }
   if (label.includes('子育てコンビニ')) {
     return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🏪 ${label}</span>`;
   }
