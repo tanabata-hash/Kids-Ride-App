@@ -5688,25 +5688,34 @@ function AdminView() {
     const nobinobiCount = responses.filter(r => (r.nobinobiStay || '').includes('利用したい')).length;
     const nobinobiRate = totalCount > 0 ? Math.round((nobinobiCount / totalCount) * 100) : 0;
 
-    // Q3内訳
-    const q3Has = responses.filter(r => (r.barrierToFirstChoice || '').startsWith('ある')).length;
-    const q3Doubt = responses.filter(r => (r.barrierToFirstChoice || '').startsWith('諦めはしなかったが')).length;
+    // Q3内訳（上部KPIと完全一致させる）
+    const q3Has = responses.filter(r => {
+      const v = r.barrierToFirstChoice || '';
+      return v.startsWith('ある') || v.includes('断念した経験がある') || v.startsWith('はい');
+    }).length;
+    const q3Doubt = responses.filter(r => (r.barrierToFirstChoice || '').startsWith('諦めはしなかったが') || (r.barrierToFirstChoice || '').includes('迷った')).length;
     const q3None = responses.filter(r => (r.barrierToFirstChoice || '').startsWith('なかった')).length;
 
     // Q7内訳
-    const q7Regular = responses.filter(r => (r.mutualAidAcceptance || '').includes('定期的に')).length;
+    const q7Regular = responses.filter(r => (r.mutualAidAcceptance || '').includes('定期的に') || (r.mutualAidAcceptance || '').includes('日常的に')).length;
     const q7Spot = responses.filter(r => (r.mutualAidAcceptance || '').includes('単発')).length;
-    const q7Cond = responses.filter(r => (r.mutualAidAcceptance || '').includes('条件')).length;
+    const q7Cond = responses.filter(r => (r.mutualAidAcceptance || '').includes('条件や相手')).length;
 
-    // Q8内訳
-    const q8Definite = responses.filter(r => (r.nobinobiStay || '').startsWith('ぜひ利用したい')).length;
+    // Q8内訳（上部KPIと完全一致させる）
+    const q8Definite = responses.filter(r => {
+      const v = r.nobinobiStay || '';
+      return v.startsWith('ぜひ利用したい') || v.startsWith('利用したい');
+    }).length;
     const q8Situational = responses.filter(r => (r.nobinobiStay || '').startsWith('状況によっては')).length;
     const q8No = responses.filter(r => (r.nobinobiStay || '').startsWith('利用しない')).length;
     const q8Unaware = responses.filter(r => (r.nobinobiStay || '').includes('知らなかった')).length;
 
-    // Q10内訳
+    // Q10内訳（上部KPIと完全一致させる）
     const q10Help = responses.filter(r => (r.supporterInterest || '').includes('ついでであれば')).length;
-    const q10Time = responses.filter(r => (r.supporterInterest || '').includes('タイミング')).length;
+    const q10Time = responses.filter(r => {
+      const v = r.supporterInterest || '';
+      return !v.includes('ついでであれば') && (v.includes('タイミング') || v.includes('引き受けてもよい') || v.includes('協力'));
+    }).length;
     const q10Worry = responses.filter(r => (r.supporterInterest || '').includes('責任や事故')).length;
 
     // エリア別サマリー計算関数
@@ -5792,7 +5801,7 @@ function AdminView() {
               <span style="font-size:0.9rem; color:#64748b; font-weight:600;">(${barrierCount}世帯 / 全${totalCount}件)</span>
             </div>
             <div style="background:#fef2f2; border-radius:6px; padding:10px 12px; font-size:0.76rem; color:#991b1b; line-height:1.5;">
-              <strong>三鷹市子育て世帯の約4割が送迎の壁を経験。</strong>雨天時や急な残業時の移動困難が原因で、希望する園の断念や就労継続の危機に直面しています。
+              <strong>三鷹市子育て世帯の${barrierRate}%（${barrierCount}世帯）が送迎の壁を経験。</strong>雨天時や急な残業時の移動困難が原因で、希望する園の断念や就労継続の危機に直面しています。
             </div>
           </div>
 
@@ -5809,7 +5818,7 @@ function AdminView() {
               <span style="font-size:0.9rem; color:#64748b; font-weight:600;">(${supporterCount}世帯が前向き)</span>
             </div>
             <div style="background:#f0fdf4; border-radius:6px; padding:10px 12px; font-size:0.76rem; color:#166534; line-height:1.5;">
-              <strong>7割以上の保護者が「ついでなら協力したい」と回答。</strong>包括損害保険と事前審査を整えることで、地域内での助け合い送迎が成立します。
+              <strong>${supporterRate}%の保護者が「ついでなら協力したい」と回答。</strong>包括損害保険と事前審査を整えることで、地域内での助け合い送迎が成立します。
             </div>
           </div>
 
@@ -5817,9 +5826,9 @@ function AdminView() {
           <div class="card" style="margin:0; background:white; border-radius:12px; padding:18px; border:1px solid #ede9fe; border-left:6px solid #7c3aed; box-shadow:var(--shadow-sm);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <span style="font-size:0.82rem; font-weight:800; color:#5b21b6; display:flex; align-items:center; gap:6px;">
-                <i class="ph-fill ph-rocket-launch" style="font-size:1.15rem; color:#7c3aed;"></i> 【実証力】のびのび送迎 ＆ モニター先行登録
+                <i class="ph-fill ph-rocket-launch" style="font-size:1.15rem; color:#7c3aed;"></i> 【実証力】のびのび送迎 ＆ モニター
               </span>
-              <span style="font-size:0.7rem; background:#ede9fe; color:#6d28d9; padding:2px 8px; border-radius:10px; font-weight:700;">即時稼働候補</span>
+              <span style="font-size:0.7rem; background:#ede9fe; color:#6d28d9; padding:2px 8px; border-radius:10px; font-weight:700; white-space:nowrap; flex-shrink:0;">即時稼働候補</span>
             </div>
             <div style="display:flex; align-items:baseline; gap:6px; margin:10px 0;">
               <span style="font-size:2.4rem; font-weight:800; color:#4c1d95; line-height:1;">${nobinobiRate}%</span>
@@ -5903,7 +5912,7 @@ function AdminView() {
                   </div>
                 </div>
               </div>
-              <div style="font-size:0.72rem; color:#0369a1; line-height:1.45; background:#f0f9ff; padding:7px 9px; border-radius:6px; min-height:52px; display:flex; align-items:flex-start;">
+              <div style="font-size:0.72rem; color:#0369a1; line-height:1.45; background:#f0f9ff; padding:7px 9px; border-radius:6px; min-height:56px; display:block;">
                 💡 <strong>推奨方針:</strong> 駅南口〜連雀通りは認可園密集・需要最大。サポーター・モニター双方が集まる<strong>最優先運行エリア</strong>です。
               </div>
             </div>
@@ -5937,7 +5946,7 @@ function AdminView() {
                   </div>
                 </div>
               </div>
-              <div style="font-size:0.72rem; color:#15803d; line-height:1.45; background:#f0fdf4; padding:7px 9px; border-radius:6px; min-height:52px; display:flex; align-items:flex-start;">
+              <div style="font-size:0.72rem; color:#15803d; line-height:1.45; background:#f0fdf4; padding:7px 9px; border-radius:6px; min-height:56px; display:block;">
                 💡 <strong>推奨方針:</strong> 吉祥寺・三鷹台方面の私立幼稚園・認可園通園者が多数。徒歩・自転車の「ついで見守り」と高相性です。
               </div>
             </div>
@@ -5971,7 +5980,7 @@ function AdminView() {
                   </div>
                 </div>
               </div>
-              <div style="font-size:0.72rem; color:#6d28d9; line-height:1.45; background:#faf5ff; padding:7px 9px; border-radius:6px; min-height:52px; display:flex; align-items:flex-start;">
+              <div style="font-size:0.72rem; color:#6d28d9; line-height:1.45; background:#faf5ff; padding:7px 9px; border-radius:6px; min-height:56px; display:block;">
                 💡 <strong>推奨方針:</strong> 市役所・すくすくひろば周辺。「のびのびひろば（夜間ステイ）」送迎の受入ニーズが高く、行政連携の核です。
               </div>
             </div>
@@ -6005,7 +6014,7 @@ function AdminView() {
                   </div>
                 </div>
               </div>
-              <div style="font-size:0.72rem; color:#c2410c; line-height:1.45; background:#fffaf0; padding:7px 9px; border-radius:6px; min-height:52px; display:flex; align-items:flex-start;">
+              <div style="font-size:0.72rem; color:#c2410c; line-height:1.45; background:#fffaf0; padding:7px 9px; border-radius:6px; min-height:56px; display:block;">
                 💡 <strong>推奨方針:</strong> 駅や市街地までの距離・坂道がネック。武蔵境駅・天文台方面への車・電動自転車による送迎に対応します。
               </div>
             </div>
@@ -6060,8 +6069,8 @@ function AdminView() {
                 </div>
               </div>
             </div>
-            <div style="padding:7px 9px; background:#fef2f2; border-radius:6px; font-size:0.71rem; color:#991b1b; line-height:1.4; min-height:48px; display:flex; align-items:flex-start;">
-              💡 <strong>示唆:</strong> 約36%が送迎の壁を経験。三鷹市子ども政策部への「送迎支援の拡大」提案の強力なエビデンスです。
+            <div style="padding:7px 9px; background:#fef2f2; border-radius:6px; font-size:0.71rem; color:#991b1b; line-height:1.4; min-height:52px; display:block;">
+              💡 <strong>示唆:</strong> ${barrierRate}%（${barrierCount}世帯）が送迎の壁を経験。三鷹市子ども政策部への「送迎支援の拡大」提案の強力なエビデンスです。
             </div>
           </div>
 
@@ -6092,7 +6101,7 @@ function AdminView() {
                 </div>
               </div>
             </div>
-            <div style="padding:7px 9px; background:#f0f9ff; border-radius:6px; font-size:0.71rem; color:#0369a1; line-height:1.4; min-height:48px; display:flex; align-items:flex-start;">
+            <div style="padding:7px 9px; background:#f0f9ff; border-radius:6px; font-size:0.71rem; color:#0369a1; line-height:1.4; min-height:52px; display:block;">
               💡 <strong>示唆:</strong> 突発的な残業時などの単発SOSニーズが極めて高く、保護者のセーフティネットとして期待されています。
             </div>
           </div>
@@ -6116,8 +6125,8 @@ function AdminView() {
               <!-- 整理された数値メトリクス -->
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; background:#f8fafc; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:0.73rem;">
                 <div>
-                  <span style="color:#64748b; font-size:0.68rem; display:block;">状況により利用希望</span>
-                  <strong style="color:#6d28d9; font-size:0.86rem;">${q8Situational}件 (${totalCount > 0 ? Math.round((q8Situational/totalCount)*100) : 0}%)</strong>
+                  <span style="color:#64748b; font-size:0.68rem; display:block;">利用希望（計）</span>
+                  <strong style="color:#6d28d9; font-size:0.86rem;">${q8Definite + q8Situational}件 (${nobinobiRate}%)</strong>
                 </div>
                 <div>
                   <span style="color:#64748b; font-size:0.68rem; display:block;">制度知らなかった</span>
@@ -6125,7 +6134,7 @@ function AdminView() {
                 </div>
               </div>
             </div>
-            <div style="padding:7px 9px; background:#f5f3ff; border-radius:6px; font-size:0.71rem; color:#5b21b6; line-height:1.4; min-height:48px; display:flex; align-items:flex-start;">
+            <div style="padding:7px 9px; background:#f5f3ff; border-radius:6px; font-size:0.71rem; color:#5b21b6; line-height:1.4; min-height:52px; display:block;">
               💡 <strong>示唆:</strong> 公立園タクシー送迎の運転手高齢化に対し、私立園・幼稚園からの送迎をKidsRideが補完できます。
             </div>
           </div>
@@ -6157,8 +6166,8 @@ function AdminView() {
                 </div>
               </div>
             </div>
-            <div style="padding:7px 9px; background:#ecfdf5; border-radius:6px; font-size:0.71rem; color:#065f46; line-height:1.4; min-height:48px; display:flex; align-items:flex-start;">
-              💡 <strong>示唆:</strong> 過半数が協力に前向き。「包括保険」の事前提示が心理的不安を解消する決定打となっています。
+            <div style="padding:7px 9px; background:#ecfdf5; border-radius:6px; font-size:0.71rem; color:#065f46; line-height:1.4; min-height:52px; display:block;">
+              💡 <strong>示唆:</strong> ${supporterRate}%が協力に前向き。「包括保険」の事前提示が心理的不安を解消する決定打となっています。
             </div>
           </div>
 
