@@ -6235,19 +6235,19 @@ function AdminView() {
           })()}
 
           <div style="overflow-x:auto;">
-            <table style="width:100%; border-collapse:collapse; font-size:0.76rem; text-align:left;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.73rem; text-align:left;">
               <thead>
                 <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0; color:#475569;">
-                  <th style="padding:12px 10px; white-space:nowrap;">回答ID / 日時 / 拡散元</th>
-                  <th style="padding:12px 10px; white-space:nowrap; background:#f0f9ff; color:#0369a1;">地域 / 通園先</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">お子様年齢</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">主な手段</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">第一希望断念(Q3)</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">利用意向(Q7)</th>
-                  <th style="padding:12px 10px; white-space:nowrap; color:#6d28d9;">のびのび(Q8)</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">サポーター(Q10)</th>
-                  <th style="padding:12px 10px; white-space:nowrap;">モニター案内(Q12)</th>
-                  <th style="padding:12px 10px; text-align:center; white-space:nowrap;">詳細</th>
+                  <th style="padding:10px 6px; white-space:nowrap;">回答ID / 日時 / 拡散元</th>
+                  <th style="padding:10px 6px; background:#f0f9ff; color:#0369a1;">地域 / 通園先</th>
+                  <th style="padding:10px 6px;">年齢</th>
+                  <th style="padding:10px 6px;">手段</th>
+                  <th style="padding:10px 6px;">送迎の壁(Q3)</th>
+                  <th style="padding:10px 6px;">利用意向(Q7)</th>
+                  <th style="padding:10px 6px; color:#6d28d9;">のびのび(Q8)</th>
+                  <th style="padding:10px 6px;">サポーター(Q10)</th>
+                  <th style="padding:10px 6px;">モニター(Q12)</th>
+                  <th style="padding:10px 6px; text-align:center; white-space:nowrap;">詳細</th>
                 </tr>
               </thead>
               <tbody>
@@ -6260,34 +6260,34 @@ function AdminView() {
                 ` : filteredResponses.map((r, idx) => {
                   const normArea = r.normalizedArea || window.detectSurveyArea(r);
                   return `
-                    <tr style="border-bottom:1px solid #f1f5f9; ${idx % 2 === 1 ? 'background:#fafafa;' : ''} transition:background 0.15s ease;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='${idx % 2 === 1 ? '#fafafa' : '#fff'}'">
-                      <td style="padding:10px 10px; white-space:nowrap;">
+                    <tr onclick="showSurveyDetailModal('${r.id}')" style="border-bottom:1px solid #f1f5f9; ${idx % 2 === 1 ? 'background:#fafafa;' : ''} cursor:pointer; transition:background 0.15s ease;" onmouseover="this.style.background='#f0f9ff'" onmouseout="this.style.background='${idx % 2 === 1 ? '#fafafa' : '#fff'}'">
+                      <td style="padding:8px 6px; white-space:nowrap;">
                         <strong style="color:#0284c7; display:block;">${r.id}</strong>
-                        <span style="font-size:0.7rem; color:#64748b; display:block; margin-bottom:3px;">${r.submittedAt}</span>
+                        <span style="font-size:0.68rem; color:#64748b; display:block; margin-bottom:2px;">${r.submittedAt}</span>
                         ${window.getReferralBadge ? window.getReferralBadge(r) : ''}
                       </td>
-                      <td style="padding:10px 10px;">
+                      <td style="padding:8px 6px; max-width:130px;">
                         <div style="display:flex; flex-direction:column; gap:3px;">
                           <div>${window.getAreaBadge(normArea)}</div>
-                          <div style="font-size:0.72rem; color:#475569; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${r.kindergarten || '未選択'}">
-                            <i class="ph ph-buildings" style="font-size:0.7rem; color:#64748b;"></i> ${r.kindergarten || '<span style="color:#94a3b8;">（未選択）</span>'}
+                          <div style="font-size:0.7rem; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${r.kindergarten || '未選択'}">
+                            <i class="ph ph-buildings" style="font-size:0.68rem; color:#64748b;"></i> ${r.kindergarten || '<span style="color:#94a3b8;">（未選択）</span>'}
                           </div>
                         </div>
                       </td>
-                      <td style="padding:10px 10px; white-space:nowrap;">${(r.childAges || []).map(a => a.split('（')[0]).join(', ')}</td>
-                      <td style="padding:10px 10px; white-space:nowrap;">${(r.transportMethods || []).map(m => m.split('（')[0]).join(', ')}</td>
-                      <td style="padding:10px 10px;">
-                        <span style="padding:3px 8px; border-radius:4px; font-weight:700; font-size:0.72rem; ${
+                      <td style="padding:8px 6px; max-width:90px;">${(r.childAges || []).map(a => a.split('（')[0]).join(', ')}</td>
+                      <td style="padding:8px 6px; max-width:75px;">${(r.transportMethods || []).map(m => m.split('（')[0]).join(', ')}</td>
+                      <td style="padding:8px 6px; max-width:120px;">
+                        <span style="display:inline-block; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.7rem; line-height:1.3; ${
                           (r.barrierToFirstChoice || '').startsWith('ある') ? 'background:#fee2e2; color:#991b1b;' :
                           (r.barrierToFirstChoice || '').startsWith('諦めはしなかったが') ? 'background:#ffedd5; color:#9a3412;' :
                           'background:#dcfce7; color:#166534;'
                         }">
-                          ${(r.barrierToFirstChoice || '').slice(0, 14)}...
+                          ${(r.barrierToFirstChoice || '').slice(0, 12)}...
                         </span>
                       </td>
-                      <td style="padding:10px 10px; white-space:nowrap; font-weight:600; color:#0369a1;">${(r.mutualAidAcceptance || '').slice(0, 10)}...</td>
-                      <td style="padding:10px 10px; white-space:nowrap;">
-                        <span style="padding:3px 8px; border-radius:4px; font-weight:700; font-size:0.72rem; ${
+                      <td style="padding:8px 6px; max-width:110px; font-weight:600; color:#0369a1;">${(r.mutualAidAcceptance || '').slice(0, 10)}...</td>
+                      <td style="padding:8px 6px; max-width:110px;">
+                        <span style="display:inline-block; padding:2px 6px; border-radius:4px; font-weight:700; font-size:0.7rem; line-height:1.3; ${
                           (r.nobinobiStay || '').startsWith('ぜひ利用したい') ? 'background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;' :
                           (r.nobinobiStay || '').startsWith('状況によっては') ? 'background:#f3e8ff; color:#7c3aed;' :
                           (r.nobinobiStay || '').includes('知らなかった') ? 'background:#fef3c7; color:#92400e;' :
@@ -6296,13 +6296,13 @@ function AdminView() {
                           ${(r.nobinobiStay || '未回答').slice(0, 10)}...
                         </span>
                       </td>
-                      <td style="padding:10px 10px; white-space:nowrap;">${(r.supporterInterest || '').slice(0, 10)}...</td>
-                      <td style="padding:10px 10px; white-space:nowrap;">
-                        ${r.name ? `<strong style="display:block; color:#0f172a; font-size:0.76rem; margin-bottom:2px;"><i class="ph-fill ph-user" style="color:#0284c7;"></i> ${r.name}</strong>` : ''}
-                        ${r.email ? `<span style="color:#0284c7; font-weight:600; font-size:0.72rem;"><i class="ph ph-envelope"></i> ${r.email}</span>` : '<span style="color:#64748b; font-size:0.7rem; background:#f1f5f9; padding:2px 6px; border-radius:4px;">未登録 (LINE連絡)</span>'}
+                      <td style="padding:8px 6px; max-width:95px;">${(r.supporterInterest || '').slice(0, 10)}...</td>
+                      <td style="padding:8px 6px; max-width:125px; word-break:break-all;">
+                        ${r.name ? `<strong style="display:block; color:#0f172a; font-size:0.74rem; margin-bottom:2px;"><i class="ph-fill ph-user" style="color:#0284c7;"></i> ${r.name}</strong>` : ''}
+                        ${r.email ? `<span style="color:#0284c7; font-weight:600; font-size:0.7rem;"><i class="ph ph-envelope"></i> ${r.email}</span>` : '<span style="color:#64748b; font-size:0.68rem; background:#f1f5f9; padding:2px 5px; border-radius:4px; display:inline-block;">未登録 (LINE)</span>'}
                       </td>
-                      <td style="padding:10px 10px; text-align:center; white-space:nowrap;">
-                        <button class="btn btn-outline" style="border-color:#0284c7; color:#0284c7; padding:4px 10px; font-size:0.72rem; width:auto; font-weight:700;" onclick="showSurveyDetailModal('${r.id}')">
+                      <td style="padding:8px 6px; text-align:center; white-space:nowrap;">
+                        <button class="btn btn-outline" style="border-color:#0284c7; color:#0284c7; padding:4px 8px; font-size:0.7rem; width:auto; font-weight:700;" onclick="event.stopPropagation(); showSurveyDetailModal('${r.id}')">
                           <i class="ph ph-magnifying-glass"></i> 詳細
                         </button>
                       </td>
