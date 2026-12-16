@@ -6215,18 +6215,20 @@ function AdminView() {
           ${(() => {
             const cConbiniAd = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('子育てコンビニ通信')).length;
             const cConbini = responses.filter(r => { const lb = window.getReferralLabel ? window.getReferralLabel(r) : ''; return lb.includes('子育てコンビニ') && !lb.includes('通信'); }).length;
-            const cSalon = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('2026_DEC_16')).length;
+            const cCardV2 = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('2026_DEC_16_CARD')).length;
+            const cFlyerV2 = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('2026_DEC_16_FLYER')).length;
             const cShakyo = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('社協')).length;
             const cSakura = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('さくら')).length;
             const cCenter = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('協働センター')).length;
             const cLine = responses.filter(r => (window.getReferralLabel ? window.getReferralLabel(r) : '').includes('LINE')).length;
-            const cOther = Math.max(0, totalCount - (cConbiniAd + cConbini + cSalon + cShakyo + cSakura + cCenter + cLine));
+            const cOther = Math.max(0, totalCount - (cConbiniAd + cConbini + cCardV2 + cFlyerV2 + cShakyo + cSakura + cCenter + cLine));
             return `
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:0.72rem;">
                 <span style="font-weight:800; color:#334155;"><i class="ph-fill ph-qr-code" style="color:#0284c7;"></i> 拡散元・QR別回答数:</span>
                 <span style="background:#fff7ed; color:#c2410c; border:1px solid #fb923c; padding:2px 8px; border-radius:999px; font-weight:700;">📰 通信広告: ${cConbiniAd}件</span>
                 <span style="background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:2px 8px; border-radius:999px; font-weight:700;">🏪 子育てコンビニ: ${cConbini}件</span>
-                <span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-weight:700;">🧸 2026_DEC_16（ver2): ${cSalon}件</span>
+                <span style="background:#ffedd5; color:#9a3412; border:1px solid #fdba74; padding:2px 8px; border-radius:999px; font-weight:700;">🪪 2026_DEC_16_CARD (ver2): ${cCardV2}件</span>
+                <span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-weight:700;">📄 2026_DEC_16_FLYER (ver2): ${cFlyerV2}件</span>
                 <span style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:2px 8px; border-radius:999px; font-weight:700;">🤝 三鷹市社協: ${cShakyo}件</span>
                 <span style="background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; padding:2px 8px; border-radius:999px; font-weight:700;">🌸 さくら保育園: ${cSakura}件</span>
                 <span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 8px; border-radius:999px; font-weight:700;">📄 協働センター: ${cCenter}件</span>
@@ -8689,6 +8691,9 @@ window.trackPageView = function() {
     if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
       paramIdentifiedArea = '三鷹駅・連雀エリア (下連雀・さくら保育園)';
       paramIdentifiedSource = '配布資料QR (さくら保育園様)';
+    } else if (paramShort === 'c2' || paramSrc === 'card_v2') {
+      paramIdentifiedArea = '三鷹市全域 (2026_DEC_16_CARD (ver2))';
+      paramIdentifiedSource = '2026_DEC_16_CARD (ver2)';
     } else if (paramShort === 'ca' || paramSrc === 'conbini_ad') {
       paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ通信・広告枠)';
       paramIdentifiedSource = '子育てコンビニ通信(広告)';
@@ -8696,8 +8701,8 @@ window.trackPageView = function() {
       paramIdentifiedArea = '三鷹市内全域 (子育てコンビニ連携)';
       paramIdentifiedSource = '配布資料QR (子育てコンビニ様)';
     } else if (paramSrc === 'salon' || paramLoc === 'salon' || paramSrc === 'kosodate_salon') {
-      paramIdentifiedArea = '三鷹市全域 (2026_DEC_16（ver2))';
-      paramIdentifiedSource = '2026_DEC_16（ver2)';
+      paramIdentifiedArea = '三鷹市全域 (2026_DEC_16_FLYER (ver2))';
+      paramIdentifiedSource = '2026_DEC_16_FLYER (ver2)';
     } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo') {
       paramIdentifiedArea = '三鷹市全域 (社会福祉協議会連携)';
       paramIdentifiedSource = '配布資料QR (三鷹市社協様)';
@@ -8763,12 +8768,14 @@ window.trackPageView = function() {
       finalSource = 'LINE共有 (のぞみ幼稚園保護者)';
     } else if (paramSrc === 'sakura' || paramLoc === 'sakura' || paramSrc === 'sakura_hoikuen') {
       finalSource = '配布資料QR (さくら保育園様)';
+    } else if (paramShort === 'c2' || paramSrc === 'card_v2') {
+      finalSource = '2026_DEC_16_CARD (ver2)';
     } else if (paramShort === 'ca' || paramSrc === 'conbini_ad') {
       finalSource = '子育てコンビニ通信(広告)';
     } else if (paramSrc === 'conbini' || paramSrc === 'kosodate_conbini' || paramLoc === 'conbini') {
       finalSource = '配布資料QR (子育てコンビニ様)';
     } else if (paramSrc === 'salon' || paramLoc === 'salon' || paramSrc === 'kosodate_salon') {
-      finalSource = '2026_DEC_16（ver2)';
+      finalSource = '2026_DEC_16_FLYER (ver2)';
     } else if (paramSrc === 'shakyo' || paramSrc === 'mitaka_shakyo' || paramLoc === 'shakyo') {
       finalSource = '配布資料QR (三鷹市社協様)';
     } else if (paramSrc === 'center_flyer' || paramSrc === 'kyodo' || paramLoc === 'center') {
@@ -9174,7 +9181,10 @@ window.captureReferralContext = function() {
     let code = '';
     let source = '';
 
-    if (rawShort === 'ca' || rawSrc === 'conbini_ad') {
+    if (rawShort === 'c2' || rawSrc === 'card_v2') {
+      code = 'card_v2';
+      source = '2026_DEC_16_CARD (ver2)';
+    } else if (rawShort === 'ca' || rawSrc === 'conbini_ad') {
       code = 'conbini_ad';
       source = '子育てコンビニ通信(広告)';
     } else if (rawSrc === 'conbini' || rawSrc === 'kosodate_conbini' || rawLoc === 'conbini') {
@@ -9182,7 +9192,7 @@ window.captureReferralContext = function() {
       source = '子育てコンビニQR';
     } else if (rawSrc === 'salon' || rawSrc === 'kosodate_salon' || rawLoc === 'salon') {
       code = 'salon';
-      source = '2026_DEC_16（ver2)';
+      source = '2026_DEC_16_FLYER (ver2)';
     } else if (rawSrc === 'shakyo' || rawSrc === 'mitaka_shakyo' || rawLoc === 'shakyo') {
       code = 'shakyo';
       source = '三鷹市社協QR';
@@ -9243,9 +9253,10 @@ window.getReferralLabel = function(r) {
   if (r.referralSource) return r.referralSource;
   if (r.source) return r.source;
   const code = (r.referralCode || '').toLowerCase();
+  if (code === 'card_v2' || code === 'c2') return '2026_DEC_16_CARD (ver2)';
   if (code === 'conbini_ad' || code === 'ca') return '子育てコンビニ通信(広告)';
   if (code === 'conbini') return '子育てコンビニQR';
-  if (code === 'salon') return '2026_DEC_16（ver2)';
+  if (code === 'salon') return '2026_DEC_16_FLYER (ver2)';
   if (code === 'shakyo') return '三鷹市社協QR';
   if (code === 'sakura') return 'さくら保育園QR';
   if (code === 'center' || code === 'center_flyer') return '市民協働センターQR';
@@ -9265,8 +9276,11 @@ window.getReferralBadge = function(r) {
   if (label.includes('子育てコンビニ')) {
     return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fdf4ff; color:#a21caf; border:1px solid #f0abfc; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🏪 ${label}</span>`;
   }
-  if (label.includes('2026_DEC_16')) {
-    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🧸 ${label}</span>`;
+  if (label.includes('2026_DEC_16_CARD')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#ffedd5; color:#9a3412; border:1px solid #fdba74; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🪪 ${label}</span>`;
+  }
+  if (label.includes('2026_DEC_16_FLYER') || label.includes('2026_DEC_16')) {
+    return `<span style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">📄 ${label}</span>`;
   }
   if (label.includes('社協')) {
     return `<span style="display:inline-flex; align-items:center; gap:3px; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.65rem;">🤝 ${label}</span>`;
