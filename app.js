@@ -3546,7 +3546,7 @@ function SurveyView() {
           <div style="display:flex; flex-direction:column; gap:6px;">
             ${['0〜1歳（乳児）', '2〜3歳（年少少・年少）', '4〜5歳（年中・年長）', '小学校低学年（1〜3年生）', '小学校高学年（4〜6年生）'].map((opt) => `
               <label style="display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer; background:#fff; font-size:0.84rem;">
-                <input type="checkbox" name="q1_childAges" value="${opt}" style="width:18px; height:18px; accent-color:#0284c7;">
+                <input type="checkbox" name="q1_childAges" value="${opt}" onchange="window.toggleGakudoSection()" style="width:18px; height:18px; accent-color:#0284c7;">
                 <span>${opt}</span>
               </label>
             `).join('')}
@@ -3594,10 +3594,10 @@ function SurveyView() {
           <!-- ② 通園先セレクトボックス -->
           <div style="display:flex; flex-direction:column; gap:6px;">
             <label style="font-size:0.78rem; font-weight:700; color:#334155;">
-              ② 通園先・園名（選択可能な場合のみで結構です）:
+              ② 通園先・園名／学童保育所名（選択可能な場合のみで結構です）:
             </label>
             <select id="q_kindergarten_select" onchange="window.handleKindergartenChange(this)" style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:0.86rem; color:#1e293b; background:#fff; outline:none; font-family:inherit;">
-              <option value="">▼ 通園先・園名を選択（未選択・スキップ可）</option>
+              <option value="">▼ 通園先・園名／学童を選択（未選択・スキップ可）</option>
 
               <optgroup label="【エリア単位での大まかな選択（園名非公開）】">
                 <option value="連雀エリアの保育園・幼稚園">連雀エリア（下連雀・上連雀）の保育施設（園名指定なし）</option>
@@ -3675,8 +3675,13 @@ function SurveyView() {
                 <option value="ベビールームみたか">ベビールームみたか（下連雀3）</option>
               </optgroup>
 
+              <optgroup label="【三鷹市内の学童保育所（小学校放課後）】">
+                <option value="三鷹市内の学童保育所（公立）">三鷹市内の学童保育所（公立・小学校併設等）</option>
+                <option value="三鷹市内の民間学童・放課後施設">三鷹市内の民間学童・放課後施設</option>
+              </optgroup>
+
               <optgroup label="【その他・近隣】">
-                <option value="その他">その他（自由記入・近隣市の園など）</option>
+                <option value="その他">その他（自由記入・近隣市の園・学童など）</option>
                 <option value="未就園">現在未就園（保活・入園検討中）</option>
               </optgroup>
             </select>
@@ -3853,7 +3858,7 @@ function SurveyView() {
         <div class="card" style="padding:16px; margin-bottom:14px; border-radius:10px; border:1px solid #e2e8f0;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
             <label style="font-weight:700; font-size:0.9rem; color:#1e293b; line-height:1.4;">
-              Q7. もし「同じ園に通う身元確認済みの保護者同士」で送迎を助け合える仕組み（※損害保険最高2億円付き）があった場合、利用してみたいですか？
+              Q7. もし「同じ園・同じ学童（小学校）に通う身元確認済みの保護者同士」で送迎を助け合える仕組み（※損害保険最高2億円付き）があった場合、利用してみたいですか？
             </label>
             <span style="background:#ef4444; color:white; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; margin-left:8px;">必須</span>
           </div>
@@ -3896,6 +3901,68 @@ function SurveyView() {
                 <span>${opt}</span>
               </label>
             `).join('')}
+          </div>
+        </div>
+
+        <!-- 学童保育・放課後の送迎について（Q1で小学生または年長を選んだ方のみ表示） -->
+        <div id="gakudo-survey-section" style="display:none; margin-bottom:14px; padding:14px; border-radius:10px; border:1.5px solid #fdba74; background:#fffaf5;">
+          <div style="font-weight:800; color:#c2410c; font-size:0.86rem; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+            <i class="ph-fill ph-backpack"></i> 【学童保育・放課後の送迎について】（該当のご家庭向け・任意）
+          </div>
+
+          <!-- Q-学童1 -->
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+              <label style="font-weight:700; font-size:0.86rem; color:#1e293b; line-height:1.4;">
+                Q-学童1. 学童保育所・放課後の送迎について、現在（または入学後に向けて）困っていることや不安な点はありますか？ <span style="font-size:0.74rem; color:#64748b; font-weight:normal;">(複数可)</span>
+              </label>
+              <span style="background:#64748b; color:white; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; margin-left:8px;">任意</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              ${[
+                'お迎え時間（17〜18時台等）に仕事や電車遅延で間に合わないことがある',
+                '一人帰りが心配（防犯面・暗くなってからの帰宅・交通量など）',
+                '下の子の保育園・幼稚園のお迎えと時間が重なる',
+                '学童から習い事（または自宅）への移動が難しい',
+                '悪天候時や保護者の体調不良時の迎えがつらい',
+                '特に困っていない（一人帰りできる／家庭で対応可能）'
+              ].map(opt => `
+                <label style="display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid #fed7aa; border-radius:7px; cursor:pointer; background:#fff; font-size:0.81rem;">
+                  <input type="checkbox" name="q_gakudo_troubles" value="${opt}" style="width:16px; height:16px; accent-color:#ea580c;">
+                  <span>${opt}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Q-学童2 -->
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+              <label style="font-weight:700; font-size:0.86rem; color:#1e293b; line-height:1.4;">
+                Q-学童2. 同じ学童・小学校に通う「事前確認済みの顔見知り保護者同士」で、お迎えや習い事への送迎を助け合える仕組み（損害保険付き）があれば利用してみたいですか？
+              </label>
+              <span style="background:#64748b; color:white; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; margin-left:8px;">任意</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              ${[
+                'ぜひ利用したい（定期的・突発的）',
+                '条件や相手（同じ学童の顔見知り等）次第で利用を検討したい',
+                'あまり利用したいとは思わない'
+              ].map(opt => `
+                <label style="display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid #fed7aa; border-radius:7px; cursor:pointer; background:#fff; font-size:0.81rem;">
+                  <input type="radio" name="q_gakudo_intent" value="${opt}" style="width:16px; height:16px; accent-color:#ea580c;">
+                  <span>${opt}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Q-学童3 -->
+          <div>
+            <label style="font-weight:700; font-size:0.84rem; color:#1e293b; display:block; margin-bottom:5px;">
+              Q-学童3. （任意）学童保育所や小学校周辺での送迎について、ご希望（利用したい学童名、配慮してほしい点等）があればご記入ください。
+            </label>
+            <textarea id="q_gakudo_comments" rows="2" class="form-control" placeholder="例：〇〇学童のお迎えに利用したい、習い事への送りをお願いしたい、など" style="width:100%; font-size:0.82rem; line-height:1.45; padding:7px 10px; border-radius:6px; border:1px solid #fed7aa; background:#fff;"></textarea>
           </div>
         </div>
 
@@ -4102,6 +4169,15 @@ window.toggleQ3Detail = function(val) {
   }
 };
 
+// 学童保育セクションの表示制御（Q1で小学生または年長が選択された場合のみ表示）
+window.toggleGakudoSection = function() {
+  const sec = document.getElementById('gakudo-survey-section');
+  if (!sec) return;
+  const checked = Array.from(document.querySelectorAll('input[name="q1_childAges"]:checked')).map(el => el.value);
+  const show = checked.some(v => v.includes('小学校') || v.includes('4〜5歳'));
+  sec.style.display = show ? 'block' : 'none';
+};
+
 window.submitSurveyForm = function(event) {
   event.preventDefault();
 
@@ -4207,6 +4283,9 @@ window.submitSurveyForm = function(event) {
 
   const comments = (document.getElementById('q11_comments') || {}).value || '';
   const email = (document.getElementById('q12_email') || {}).value || '';
+  const gakudoTroubles = getChecked('q_gakudo_troubles');
+  const gakudoIntent = getRadio('q_gakudo_intent');
+  const gakudoComments = ((document.getElementById('q_gakudo_comments') || {}).value || '').trim();
 
   // 1.5 流入元・拡散経路（QRパラメータ等）の確実な取得
   const refInfo = window.captureReferralContext ? window.captureReferralContext() : { code: '', source: '' };
@@ -4231,6 +4310,9 @@ window.submitSurveyForm = function(event) {
     nobinobiStay: nobinobiStay,
     safeTransportMethods: safeMethods,
     supporterInterest: supporter,
+    gakudoTroubles: gakudoTroubles,
+    gakudoIntent: gakudoIntent,
+    gakudoComments: gakudoComments,
     comments: comments.trim(),
     email: email.trim()
   };
