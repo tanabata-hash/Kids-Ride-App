@@ -1167,7 +1167,7 @@ function AuthLoginView() {
       </div>
 
       <!-- 三鷹市保護者アンケート実施中バナー -->
-      <div class="card" style="margin-bottom: 20px; background: linear-gradient(135deg, #0284c7, #0369a1); color: white; padding: 14px 16px; border-radius: 12px; box-shadow: var(--shadow-md); cursor: pointer; border: none;" onclick="navigate('survey')">
+      <div class="card" style="margin-bottom: 12px; background: linear-gradient(135deg, #0284c7, #0369a1); color: white; padding: 14px 16px; border-radius: 12px; box-shadow: var(--shadow-md); cursor: pointer; border: none;" onclick="navigate('survey')">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="background: rgba(255,255,255,0.2); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;">
@@ -1188,6 +1188,29 @@ function AuthLoginView() {
           <i class="ph-bold ph-caret-right" style="font-size: 1.4rem; opacity: 0.85;"></i>
         </div>
       </div>
+
+      <!-- 公式LINE友だち追加バナー -->
+      <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" class="card" style="display: block; text-decoration: none; margin-bottom: 20px; background: linear-gradient(135deg, #06C755, #05a346); color: white; padding: 13px 16px; border-radius: 12px; box-shadow: var(--shadow-md); border: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: rgba(255,255,255,0.22); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
+              <i class="ph-fill ph-chat-circle-dots"></i>
+            </div>
+            <div>
+              <div style="font-size: 0.68rem; background: rgba(255,255,255,0.92); color: #059669; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 3px;">
+                一般社団法人KidsRide 公式LINE (@312fomyv)
+              </div>
+              <h3 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: white; line-height: 1.3;">
+                公式LINEで最新情報・実証案内を受け取る
+              </h3>
+              <p style="margin: 2px 0 0 0; font-size: 0.74rem; opacity: 0.95;">
+                1対1のご相談やモニター登録もスマホから簡単です
+              </p>
+            </div>
+          </div>
+          <i class="ph-bold ph-arrow-square-out" style="font-size: 1.35rem; opacity: 0.9;"></i>
+        </div>
+      </a>
 
       <!-- サービス概要案内（銀行口座審査・関係者向け） -->
       <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary); background-color: #f7fafc; padding: 16px; text-align: left;">
@@ -4048,6 +4071,12 @@ function SurveyView() {
             ※ご記入いただいたメールアドレスは、KidsRide実証実験のご案内のみに使用いたします。
           </div>
           <input type="email" id="q12_email" class="form-control" placeholder="example@domain.com" style="width:100%; font-size:0.88rem; padding:10px 12px; border-radius:6px; border:1px solid #cbd5e1; background:white;">
+          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #bae6fd; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.74rem; color:#334155;">メールの代わりに<strong>公式LINE</strong>でもご案内・ご相談が可能です：</span>
+            <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; background:#06C755; color:white; font-size:0.75rem; font-weight:700; padding:6px 12px; border-radius:20px; text-decoration:none;">
+              <i class="ph-fill ph-chat-circle-dots"></i> 公式LINEを友だち追加
+            </a>
+          </div>
         </div>
 
         <!-- 送信ボタン -->
@@ -4066,7 +4095,8 @@ function SurveyView() {
       <footer style="text-align:center; margin-top:40px; padding-top:20px; border-top:1px solid #e2e8f0; font-size:0.75rem; color:#94a3b8; line-height:1.6;">
         <strong>一般社団法人KidsRide（キッズライド）</strong><br>
         〒181-0013 東京都三鷹市下連雀3-38-4<br>
-        Webサイト: <a href="https://www.kidsride.jp/" target="_blank" style="color:#0284c7; text-decoration:none;">https://www.kidsride.jp/</a><br>
+        Webサイト: <a href="https://www.kidsride.jp/" target="_blank" style="color:#0284c7; text-decoration:none;">https://www.kidsride.jp/</a> ｜
+        公式LINE: <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" style="color:#059669; font-weight:700; text-decoration:none;">@312fomyv（友だち追加）</a><br>
         &copy; 2026 KidsRide Association. All Rights Reserved.
       </footer>
     </main>
@@ -4428,11 +4458,22 @@ window.submitSurveyForm = function(event) {
             皆様からいただいた貴重なご意見は、地域コミュニティにおける安心・安全な子ども送迎互助モデルの設計に大切に活用させていただきます。
           </p>
           ${email.trim() ? `
-            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px; margin-bottom:16px; font-size:0.8rem; color:#166534; text-align:left;">
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px; margin-bottom:14px; font-size:0.8rem; color:#166534; text-align:left;">
               <i class="ph-fill ph-envelope-simple"></i> <strong>実証実験モニター優先案内:</strong><br>
               ご登録のメールアドレス（<strong>${email.trim()}</strong>）宛に、実証実験の準備が整い次第優先してご案内をお届けします。
             </div>
           ` : ''}
+          <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:14px; margin-bottom:14px; text-align:center;">
+            <div style="font-size:0.82rem; font-weight:800; color:#166534; margin-bottom:6px;">
+              公式LINEで最新情報・実証実験のご案内を受け取れます
+            </div>
+            <div style="font-size:0.74rem; color:#475569; margin-bottom:10px; line-height:1.4;">
+              メールアドレス未登録の方も、LINEから1対1でお気軽にご相談いただけます。
+            </div>
+            <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" class="btn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; background:#06C755; color:white; padding:11px 16px; border-radius:8px; font-weight:800; font-size:0.9rem; text-decoration:none; box-shadow:0 2px 8px rgba(6,199,85,0.28);">
+              <i class="ph-fill ph-chat-circle-dots" style="font-size:1.1rem;"></i> KidsRide 公式LINEを友だち追加
+            </a>
+          </div>
           <button class="btn btn-primary" onclick="document.getElementById('survey-thanks-modal').remove(); navigate('login');" style="width:100%; padding:12px; font-weight:700;">
             KidsRide アプリトップへ戻る
           </button>
