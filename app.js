@@ -248,6 +248,9 @@ function getInitialRoute() {
     if (hash === '#survey' || hash === '#/survey' || hash.startsWith('#survey') || search.includes('view=survey') || search.includes('mode=survey') || /(?:^|[?&])s=/.test(search)) {
       return 'survey';
     }
+    if (hash === '#monitor-guide' || hash === '#/monitor-guide' || hash.startsWith('#monitor-guide') || search.includes('view=monitor-guide')) {
+      return 'monitor-guide';
+    }
     if (hash === '#admin' || hash === '#/admin' || hash.startsWith('#admin') || search.includes('view=admin') || search.includes('portal=admin')) {
       return 'admin';
     }
@@ -1062,7 +1065,7 @@ function renderHeader(title) {
 }
 
 function renderBottomNav() {
-  if (state.currentRoute === 'admin' || state.currentRoute === 'survey') return '';
+  if (state.currentRoute === 'admin' || state.currentRoute === 'survey' || state.currentRoute === 'monitor-guide') return '';
 
   const routes = [
     { id: 'dashboard', icon: 'ph-house', label: 'ホーム' },
@@ -1190,7 +1193,7 @@ function AuthLoginView() {
       </div>
 
       <!-- 公式LINE友だち追加バナー -->
-      <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" class="card" style="display: block; text-decoration: none; margin-bottom: 20px; background: linear-gradient(135deg, #06C755, #05a346); color: white; padding: 13px 16px; border-radius: 12px; box-shadow: var(--shadow-md); border: none;">
+      <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" class="card" style="display: block; text-decoration: none; margin-bottom: 12px; background: linear-gradient(135deg, #06C755, #05a346); color: white; padding: 13px 16px; border-radius: 12px; box-shadow: var(--shadow-md); border: none;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="background: rgba(255,255,255,0.22); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
@@ -1211,6 +1214,20 @@ function AuthLoginView() {
           <i class="ph-bold ph-arrow-square-out" style="font-size: 1.35rem; opacity: 0.9;"></i>
         </div>
       </a>
+
+      <!-- 1月実証モニター・安全体制ガイドリンク -->
+      <div class="card" style="margin-bottom: 20px; background: #fff7ed; border: 1px solid #fed7aa; padding: 12px 16px; border-radius: 12px; cursor: pointer;" onclick="navigate('monitor-guide')">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.25rem;">🛡️</span>
+            <div>
+              <div style="font-size: 0.85rem; font-weight: 800; color: #c2410c;">1月実証モニター・安全体制ガイド</div>
+              <div style="font-size: 0.73rem; color: #7c2d12;">仕組み・補償・安全ルールをわかりやすくご案内</div>
+            </div>
+          </div>
+          <i class="ph-bold ph-caret-right" style="color: #ea580c; font-size: 1.2rem;"></i>
+        </div>
+      </div>
 
       <!-- サービス概要案内（銀行口座審査・関係者向け） -->
       <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary); background-color: #f7fafc; padding: 16px; text-align: left;">
@@ -3507,6 +3524,125 @@ window.showTransportRecordModal = function(recordId) {
   `;
   document.body.insertAdjacentHTML('beforeend', modalHtml);
 };
+
+// ============================================================================
+// 1月実証モニター・安全体制ガイド画面 (kidsride.jp/#/monitor-guide)
+// ============================================================================
+
+function MonitorGuideView() {
+  return `
+    <header style="background:linear-gradient(135deg, #1e293b, #ea580c); color:white; padding:14px 20px; box-shadow:var(--shadow-md); position:sticky; top:0; z-index:100;">
+      <div style="max-width:680px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="./logo.png" alt="KidsRide" style="width:34px; height:34px; object-fit:contain; background:white; border-radius:8px; padding:2px;">
+          <div>
+            <div style="font-weight:800; font-size:1.02rem; letter-spacing:0.02em;">KidsRide 実証・安全体制ガイド</div>
+            <div style="font-size:0.68rem; color:#fed7aa; font-weight:600;">一般社団法人KidsRide（三鷹市）</div>
+          </div>
+        </div>
+        <button onclick="navigate('login')" class="btn" style="background:rgba(255,255,255,0.18); color:white; padding:5px 12px; font-size:0.75rem; border-radius:6px; width:auto; border:1px solid rgba(255,255,255,0.3);">
+          トップへ戻る
+        </button>
+      </div>
+    </header>
+
+    <main class="fade-in" style="max-width:680px; margin:0 auto; padding:18px 14px 60px 14px; background:#f8fafc; min-height:100vh;">
+      <!-- ヒーロー -->
+      <div class="card" style="margin-bottom:16px; padding:18px; background:linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border:1px solid #fed7aa; border-radius:12px;">
+        <div style="display:inline-flex; align-items:center; gap:6px; background:#ea580c; color:white; font-size:0.72rem; font-weight:700; padding:3px 10px; border-radius:12px; margin-bottom:10px;">
+          🛡️ 2027年1月 実証実験に向けたご案内
+        </div>
+        <h2 style="font-size:1.2rem; color:#0f172a; margin:0 0 8px 0; font-weight:800; line-height:1.4;">
+          同じ園に通う保護者同士で支え合う<br>「ついで送迎」と安全体制について
+        </h2>
+        <p style="font-size:0.83rem; line-height:1.65; color:#475569; margin:0;">
+          <strong>一般社団法人KidsRide</strong>は、急な残業や悪天候・体調不良などで通園やお迎えが難しい時に、<strong>同じ園・同じ地域の保護者同士が「送迎のついで」で助け合える仕組み</strong>づくりを進めています。<br>
+          現在、1月の少人数での実証スタートに向けて、保護者の皆様の「不安」や「ご希望」を丁寧に伺いながら安全体制を整えております。
+        </p>
+      </div>
+
+      <!-- 4つの安全ガードレール -->
+      <div class="card" style="margin-bottom:16px; padding:18px; border-radius:12px; border:1px solid #e2e8f0; background:white;">
+        <h3 style="margin:0 0 12px 0; font-size:1.02rem; color:#0f172a; font-weight:800; display:flex; align-items:center; gap:6px;">
+          <span style="color:#0284c7;">🔒</span> KidsRideが大切にしている4つの安全体制
+        </h3>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#f8fafc; border-left:4px solid #0284c7; padding:10px 12px; border-radius:6px;">
+            <div style="font-weight:800; font-size:0.86rem; color:#0369a1; margin-bottom:3px;">1. 同じ園の保護者同士に限定・事前確認</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">見知らぬ第三者や外部ドライバーは登録できません。同じ施設に通う保護者同士に限定し、代表理事との事前面談・本人確認を経た方のみで運用します。</div>
+          </div>
+          <div style="background:#f8fafc; border-left:4px solid #16a34a; padding:10px 12px; border-radius:6px;">
+            <div style="font-weight:800; font-size:0.86rem; color:#15803d; margin-bottom:3px;">2. 損害保険・補償体制の整備</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">「他人の子どもを預かる責任や万が一の事故が心配」というお声に応えるため、実証開始にあたっては適切な損害保険・賠償責任補償を整備した上で実施いたします。</div>
+          </div>
+          <div style="background:#f8fafc; border-left:4px solid #ea580c; padding:10px 12px; border-radius:6px;">
+            <div style="font-weight:800; font-size:0.86rem; color:#c2410c; margin-bottom:3px;">3. リアルタイム位置確認・到着連絡</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">お預かり〜移動中〜ご自宅や園での引き渡しまで、現在地確認や到着通知により「今どこにいるか」を見守れる設計としています。</div>
+          </div>
+          <div style="background:#f8fafc; border-left:4px solid #64748b; padding:10px 12px; border-radius:6px;">
+            <div style="font-weight:800; font-size:0.86rem; color:#334155; margin-bottom:3px;">4. 法令順守（STEP 1 実証ルール）</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">モニター期間中のシステム手数料は¥0です。自家用車送迎はガソリン実費相当のみ、自転車・徒歩送迎は現金非発生の相互扶助ポイントで、法規に適合した範囲内で実施します。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3つの関わり方 -->
+      <div class="card" style="margin-bottom:16px; padding:18px; border-radius:12px; border:1px solid #e2e8f0; background:white;">
+        <h3 style="margin:0 0 10px 0; font-size:1.02rem; color:#0f172a; font-weight:800;">
+          🤝 モニター参加の3つのスタイル
+        </h3>
+        <ul style="margin:0; padding-left:18px; font-size:0.81rem; color:#475569; line-height:1.7;">
+          <li><strong>「頼む側」専任での参加</strong>：急な残業や雨の日など、送迎をお願いしたい側としてのご参加も歓迎です。</li>
+          <li><strong>条件が合う時だけ「サポート側」も検討</strong>：自分の子のお迎えのついでに、同じ方向のお友達を一緒に連れ帰るなど無理のない範囲で協力いただけます。</li>
+          <li><strong>まずは「話を聞く・安全面の意見を伝える」だけ</strong>：「ここが不安」「こういうルールなら安心」といったチェック役としてのご意見も大変貴重です。</li>
+        </ul>
+      </div>
+
+      <!-- よくある質問 Q&A -->
+      <div class="card" style="margin-bottom:18px; padding:18px; border-radius:12px; border:1px solid #e2e8f0; background:white;">
+        <h3 style="margin:0 0 12px 0; font-size:1.02rem; color:#0f172a; font-weight:800;">
+          ❓ よくあるご質問（Q&amp;A）
+        </h3>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:0.8rem; line-height:1.55;">
+          <div>
+            <div style="font-weight:800; color:#0369a1;">Q. 0〜2歳児や自転車・チャイルドシートはどうなりますか？</div>
+            <div style="color:#475569;">年齢や体格に応じた適合チャイルドシート・幼児用ヘルメット等の安全基準を満たす場合のみ対象とし、乳児など無理のある組み合わせは徒歩引率や別手段をご案内します。</div>
+          </div>
+          <div style="border-top:1px dashed #e2e8f0; padding-top:8px;">
+            <div style="font-weight:800; color:#0369a1;">Q. 「のびのびひろば」などの自治体サービスとの違いは？</div>
+            <div style="color:#475569;">公的制度や延長保育と競合するものではなく、「お迎えに間に合わない時」や「のびのびひろば等への移動」を同じ園の保護者同士で補完する位置づけです。</div>
+          </div>
+          <div style="border-top:1px dashed #e2e8f0; padding-top:8px;">
+            <div style="font-weight:800; color:#0369a1;">Q. 説明を聞いたら必ず参加しなければなりませんか？</div>
+            <div style="color:#475569;">いいえ、一切強制はございません。まずは仕組みや保険の説明をお聞きいただいた上で、ご家庭の方針に合う場合のみご参加をご検討ください。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- お問い合わせ・公式LINE CTA -->
+      <div class="card" style="padding:18px; border-radius:12px; border:1px solid #86efac; background:#f0fdf4; text-align:center;">
+        <h3 style="margin:0 0 6px 0; font-size:1rem; color:#166534; font-weight:800;">
+          ご質問・ご相談は公式LINEまたはメールへ
+        </h3>
+        <p style="font-size:0.78rem; color:#475569; margin:0 0 12px 0; line-height:1.5;">
+          「ここが不安」「音声のみで15分だけ話を聞きたい」など、<br>公式LINEから1対1でお気軽にお問い合わせいただけます。
+        </p>
+        <a href="https://lin.ee/nhDHz8l" target="_blank" rel="noopener noreferrer" class="btn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:360px; background:#06C755; color:white; padding:12px 16px; border-radius:8px; font-weight:800; font-size:0.92rem; text-decoration:none; margin-bottom:10px;">
+          <i class="ph-fill ph-chat-circle-dots" style="font-size:1.15rem;"></i> 公式LINE (@312fomyv) で相談する
+        </a>
+        <div style="font-size:0.75rem; color:#475569;">
+          メールでのお問い合わせ：<a href="mailto:contact@kidsride.jp" style="color:#0284c7; font-weight:700;">contact@kidsride.jp</a>
+        </div>
+      </div>
+
+      <footer style="text-align:center; margin-top:28px; padding-top:16px; border-top:1px solid #e2e8f0; font-size:0.75rem; color:#94a3b8; line-height:1.6;">
+        <strong>一般社団法人KidsRide（キッズライド）</strong><br>
+        〒181-0013 東京都三鷹市下連雀3-38-4<br>
+        &copy; 2026 KidsRide Association. All Rights Reserved.
+      </footer>
+    </main>
+  `;
+}
 
 // ============================================================================
 // 三鷹市・子育て世帯対象 通園・送迎アンケート調査画面 (kidsride.jp/#survey)
@@ -7262,6 +7398,10 @@ function render() {
 
 
   switch(state.currentRoute) {
+    case 'monitor-guide':
+      appContainer.innerHTML = MonitorGuideView();
+      window.scrollTo(0, 0);
+      break;
     case 'survey':
       appContainer.innerHTML = SurveyView();
       window.scrollTo(0, 0);
@@ -8693,7 +8833,7 @@ window.copyGasCode = function() {
 // URLハッシュ＆クエリ判定（#admin または #survey）
 function checkSpecialRouteFromUrl() {
   const targetRoute = getInitialRoute();
-  if (targetRoute === 'survey' || targetRoute === 'admin') {
+  if (targetRoute === 'survey' || targetRoute === 'admin' || targetRoute === 'monitor-guide') {
     state.currentRoute = targetRoute;
     return true;
   }
