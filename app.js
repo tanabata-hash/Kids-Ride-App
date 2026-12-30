@@ -4611,6 +4611,17 @@ window.submitSurveyForm = function(event) {
               <i class="ph-fill ph-chat-circle-dots" style="font-size:1.1rem;"></i> KidsRide 公式LINEを友だち追加
             </a>
           </div>
+          <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px; margin-bottom:14px; text-align:center;">
+            <div style="font-size:0.8rem; font-weight:800; color:#c2410c; margin-bottom:4px;">
+              🤝 同じ園・ご近所の保護者様へもぜひシェアしてください
+            </div>
+            <div style="font-size:0.72rem; color:#7c2d12; margin-bottom:8px; line-height:1.4;">
+              お一人でも多くの声を集めることで、地域の送迎サポート実現に繋がります。
+            </div>
+            <a href="https://line.me/R/msg/text/?${encodeURIComponent('三鷹市の子育て世帯向け「通園・送迎に関するアンケート（所要2〜3分）」です！同じ園・地域の保護者同士で助け合う仕組みづくりに向けた調査ですので、よろしければご協力ください。\n\n📋 アンケートはこちら：\nhttps://www.kidsride.jp/#/survey\n\n💬 公式LINE（相談・案内）：\nhttps://lin.ee/nhDHz8l')}" target="_blank" rel="noopener noreferrer" class="btn" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; background:#ea580c; color:white; padding:10px 14px; border-radius:8px; font-weight:800; font-size:0.86rem; text-decoration:none;">
+              <i class="ph-fill ph-share-network" style="font-size:1.05rem;"></i> LINEで知り合いの保護者に送る
+            </a>
+          </div>
           <button class="btn btn-primary" onclick="document.getElementById('survey-thanks-modal').remove(); navigate('login');" style="width:100%; padding:12px; font-weight:700;">
             KidsRide アプリトップへ戻る
           </button>
