@@ -1241,6 +1241,7 @@ function AuthLoginView() {
           <strong>STEP 1 実証実験期の仕様:</strong>
           <ul style="margin: 4px 0 0 16px; padding: 0;">
             <li><strong>送迎手数料</strong>: 送迎1回ごとの当法人システム手数料は¥0（無徴収）</li>
+            <li><strong>アプリ利用料</strong>: 実証モニター期間中は無料（本格運用時の月額会員費等は別途ご案内）</li>
             <li><strong>車・バイク送迎</strong>: ドライバー利益ゼロ・純粋なガソリン代実費（20円/km）のみ</li>
             <li><strong>徒歩・自転車送迎</strong>: 現金非発生・相互扶助ポイント（200pt）消費のみ</li>
           </ul>
