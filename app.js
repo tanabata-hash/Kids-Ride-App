@@ -980,7 +980,7 @@ window.showBankAccountModal = function() {
     <div style="font-size:0.85rem; line-height:1.6; color:var(--text-main);">
       <div style="background:#f1f5f9; padding:10px 12px; border-radius:8px; margin-bottom:14px; font-size:0.78rem; color:var(--text-muted);">
         <i class="ph-fill ph-shield-check" style="color:var(--primary)"></i> 
-        保護者から代理受領（収納代行）したガソリン代実費（20円/km）を全自動で受け取るための指定銀行口座を設定します（Stripe Connect決済送金システム統合済み）。
+        決済代行サービス（収納代行）を通じて自動精算されるガソリン代実費（${CONFIG.GAS_RATE_PER_KM}円/km）をKidsRide口座を経由せず直接受け取るための指定銀行口座を設定します（Stripe Connect決済送金システム統合済み）。
       </div>
       <div style="margin-bottom:10px;">
         <label style="font-weight:700; display:block; margin-bottom:4px; font-size:0.8rem;">金融機関名</label>
@@ -1242,7 +1242,7 @@ function AuthLoginView() {
           <ul style="margin: 4px 0 0 16px; padding: 0;">
             <li><strong>送迎手数料</strong>: 送迎1回ごとの当法人システム手数料は¥0（無徴収）</li>
             <li><strong>アプリ利用料</strong>: 実証モニター期間中は無料（本格運用時の月額会員費等は別途ご案内）</li>
-            <li><strong>車・バイク送迎</strong>: ドライバー利益ゼロ・純粋なガソリン代実費（20円/km）のみ</li>
+            <li><strong>車・バイク送迎</strong>: ドライバー利益ゼロ・純粋なガソリン代実費（${CONFIG.GAS_RATE_PER_KM}円/km）のみ（決済代行による自動精算／KidsRide口座非経由）</li>
             <li><strong>徒歩・自転車送迎</strong>: 現金非発生・相互扶助ポイント（200pt）消費のみ</li>
           </ul>
         </div>
@@ -2597,7 +2597,7 @@ function PaymentView() {
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.55; background:#edf2f7; padding:10px 12px; border-radius:6px; margin-top:8px;">
             <p style="margin-top:0; font-weight:700; color:var(--primary); margin-bottom:4px;">【STEP 1 実証実験期 法令遵守（コンプライアンス）のご案内】</p>
             <ul style="margin:0; padding-left:14px;">
-              <li><strong>道路運送法</strong>: 個別送迎に紐づく当法人の手数料徴収はゼロ（¥0）です。車・バイクは純粋なガソリン代実費（20円/km）のみの精算であり、ドライバー利益は一切発生しません。</li>
+              <li><strong>道路運送法</strong>: 個別送迎に紐づく当法人の手数料徴収はゼロ（¥0）です。車・バイクは純粋なガソリン代実費（${CONFIG.GAS_RATE_PER_KM}円/km）のみを決済代行経由で自動精算（KidsRide口座非経由）し、ドライバー利益は一切発生しません。</li>
               <li><strong>資金決済法</strong>: 個別送迎からの手数料天引きを行わない独立構造とし、関係省庁・行政機関への事前確認・検討を進めています。</li>
             </ul>
           </div>
@@ -3582,7 +3582,7 @@ function MonitorGuideView() {
           </div>
           <div style="background:#f8fafc; border-left:4px solid #64748b; padding:10px 12px; border-radius:6px;">
             <div style="font-weight:800; font-size:0.86rem; color:#334155; margin-bottom:3px;">4. 法令順守（実証モニター期間のルール）</div>
-            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">実証モニター期間中の利用料は無料です（本格運用時の使用料・料金体系は別途ご案内いたします）。なお、送迎1回ごとの営利運賃・仲介料は頂戴せず、自家用車はガソリン実費相当のみ、自転車・徒歩は相互扶助ポイントで法規に適合した範囲内で実施します。</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">実証モニター期間中の利用料は無料です（本格運用時の使用料・料金体系は別途ご案内いたします）。なお、送迎1回ごとの営利運賃・仲介料は頂戴せず、自家用車はガソリン実費相当（${CONFIG.GAS_RATE_PER_KM}円/km）のみを決済代行サービス経由で自動精算（KidsRide口座非経由・手渡し不要）、自転車・徒歩は相互扶助ポイントで法規に適合した範囲内で実施します。</div>
           </div>
         </div>
       </div>
@@ -7271,7 +7271,7 @@ function DriverDashboardView() {
 
         <div style="font-size:0.7rem; color:var(--text-muted); line-height:1.45; background:#f8fafc; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0; text-align:left;">
           <strong>【法的区分のご案内】</strong><br>
-          ・<strong>車送迎の実費精算</strong>: 走行距離に応じたガソリン代実費（11円〜20円/km）の上限範囲内でのみ精算・出金が承認されます（利益発生防止）。<br>
+          ・<strong>車送迎の実費精算</strong>: 走行距離に応じたガソリン代実費（${CONFIG.GAS_RATE_PER_KM}円/km）の上限範囲内でのみ精算・出金が承認されます（利益発生防止）。<br>
           ・<strong>徒歩・自転車のポイント</strong>: 児童福祉法上の地域ボランティア互助規程に基づき<strong>換金・出金は一切不可</strong>（非金銭）です。ご自身が送迎を依頼する際の消費ポイントとしてご利用いただけます。
         </div>
       </div>
@@ -7580,7 +7580,7 @@ window.showRedeemCarBikeModal = function() {
         <div style="background:#fffaf0; border:1px solid #fed7aa; border-radius:8px; padding:12px; margin-bottom:16px;">
           <div style="font-size:0.8rem; color:var(--text-muted);">対象送迎の実費相当額上限 (capJPY)</div>
           <div style="font-size:1.6rem; font-weight:700; color:var(--primary);">¥${capJPY.toLocaleString()}</div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">※走行距離 × 20円/kmの実費計算に基づく法的上限額</div>
+          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">※走行距離 × ${CONFIG.GAS_RATE_PER_KM}円/kmの実費計算に基づく法的上限額</div>
         </div>
 
         <div class="form-group" style="margin-bottom:16px;">
