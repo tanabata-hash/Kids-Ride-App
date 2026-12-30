@@ -3580,8 +3580,8 @@ function MonitorGuideView() {
             <div style="font-size:0.79rem; color:#475569; line-height:1.5;">お預かり〜移動中〜ご自宅や園での引き渡しまで、現在地確認や到着通知により「今どこにいるか」を見守れる設計としています。</div>
           </div>
           <div style="background:#f8fafc; border-left:4px solid #64748b; padding:10px 12px; border-radius:6px;">
-            <div style="font-weight:800; font-size:0.86rem; color:#334155; margin-bottom:3px;">4. 法令順守（STEP 1 実証ルール）</div>
-            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">モニター期間中のシステム手数料は¥0です。自家用車送迎はガソリン実費相当のみ、自転車・徒歩送迎は現金非発生の相互扶助ポイントで、法規に適合した範囲内で実施します。</div>
+            <div style="font-weight:800; font-size:0.86rem; color:#334155; margin-bottom:3px;">4. 法令順守（実証モニター期間のルール）</div>
+            <div style="font-size:0.79rem; color:#475569; line-height:1.5;">実証モニター期間中の利用料は無料です（本格運用時の使用料・料金体系は別途ご案内いたします）。なお、送迎1回ごとの営利運賃・仲介料は頂戴せず、自家用車はガソリン実費相当のみ、自転車・徒歩は相互扶助ポイントで法規に適合した範囲内で実施します。</div>
           </div>
         </div>
       </div>
